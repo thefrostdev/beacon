@@ -8,7 +8,7 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://beaconfirewall.com/downloads/beacon-v0.18.0-windows-x86_64.zip",
+            "url": "https://github.com/thefrostdev/beacon/releases/download/v0.18.0/beacon-v0.18.0-windows-x86_64.zip",
             "hash": "b15522e517088f3100e63adb7cd6a5884f9408f84e50d8197149a007779f3b8f",
             "extract_dir": "beacon-v0.18.0-windows-x86_64"
         }
@@ -25,12 +25,12 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://beaconfirewall.com/downloads/beacon-v$version-windows-x86_64.zip",
+                "url": "https://github.com/thefrostdev/beacon/releases/download/v$version/beacon-v$version-windows-x86_64.zip",
                 "extract_dir": "beacon-v$version-windows-x86_64"
             }
         },
         "hash": {
-            "url": "https://beaconfirewall.com/downloads/SHA256SUMS.txt",
+            "url": "https://github.com/thefrostdev/beacon/releases/download/v$version/SHA256SUMS.txt",
             "find": "([A-Fa-f0-9]{64})\\s+$basename"
         }
     }

@@ -9,6 +9,10 @@
   <img src="assets/beacon-logo-dark.png" alt="Beacon Firewall v0.18.0: 0/949 AgentDojo v1.2.2 attacks through, self-tested" width="460" />
 </p>
 
+<p align="center">
+  <a href="https://github.com/thefrostdev/beacon/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20%7C%20Linux-FF4D00?style=for-the-badge&logo=github&logoColor=white" alt="Download Beacon Firewall for Windows and Linux" /></a>
+</p>
+
 <p align="center"><a href="assets/beacon-demo.mp4"><img src="assets/beacon-demo.gif" alt="Beacon Firewall demo" width="100%" /></a></p>
 
 <p align="center"><i>Side by side: a poisoned vendor email tricks an unprotected AI agent into sending <code>.env</code> keys to <code>evil.example</code>, while the same agent with Beacon Firewall gets a <b>HARD HOLD in around a millisecond or less</b>, on the device, with zero AI model calls.</i></p>
