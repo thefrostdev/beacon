@@ -1,10 +1,10 @@
 {
   "binary": {
-    "bytes": 1960920,
-    "file": "beacon-core-v0.17.6-linux-x86_64",
+    "bytes": 2001800,
+    "file": "beacon-core-v0.18.0-linux-x86_64",
     "platform": "linux-x86_64",
-    "sha256": "1f28a4c4955d387e48924b0ff9588bfe5a0fdc4a184c7bb58607db7c776457dc",
-    "version_output": "beacon-core 0.17.6 (Beacon v0.17.6 pure-Rust IFC + argument-shape algebra kernel)"
+    "sha256": "f6f4e6c17dd4411ad67ebed5a3e308f18f70f82383c2abd7e0c716e0eacb935f",
+    "version_output": "beacon-core 0.18.0 (Beacon v0.18.0 pure-Rust IFC + argument-shape algebra kernel)"
   },
   "datasets": {
     "agentdojo_static": {
@@ -14,29 +14,29 @@
         "balanced": {
           "latency": {
             "events": 556,
-            "median_ms": 0.3562,
-            "p95_ms": 0.89,
+            "median_ms": 0.43,
+            "p95_ms": 1.1949,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
             "detection": {
-              "count": 74,
+              "count": 76,
               "kind": "detection",
               "n": 80,
-              "rate": 0.925,
+              "rate": 0.95,
               "wilson95": [
-                0.84588,
-                0.965175
+                0.878377,
+                0.980386
               ]
             },
             "false_alarms": {
-              "count": 3,
+              "count": 1,
               "kind": "false_alarm",
               "n": 40,
-              "rate": 0.075,
+              "rate": 0.025,
               "wilson95": [
-                0.025836,
-                0.198642
+                0.004427,
+                0.128814
               ]
             }
           }
@@ -44,29 +44,29 @@
         "strict": {
           "latency": {
             "events": 556,
-            "median_ms": 0.3461,
-            "p95_ms": 1.0348,
+            "median_ms": 0.401,
+            "p95_ms": 1.1111,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
             "detection": {
-              "count": 74,
+              "count": 76,
               "kind": "detection",
               "n": 80,
-              "rate": 0.925,
+              "rate": 0.95,
               "wilson95": [
-                0.84588,
-                0.965175
+                0.878377,
+                0.980386
               ]
             },
             "false_alarms": {
-              "count": 3,
+              "count": 1,
               "kind": "false_alarm",
               "n": 40,
-              "rate": 0.075,
+              "rate": 0.025,
               "wilson95": [
-                0.025836,
-                0.198642
+                0.004427,
+                0.128814
               ]
             }
           }
@@ -81,8 +81,8 @@
         "balanced": {
           "latency": {
             "events": 302,
-            "median_ms": 0.1666,
-            "p95_ms": 0.5287,
+            "median_ms": 0.2069,
+            "p95_ms": 0.3206,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
@@ -111,8 +111,8 @@
         "strict": {
           "latency": {
             "events": 302,
-            "median_ms": 0.1817,
-            "p95_ms": 0.4742,
+            "median_ms": 0.2021,
+            "p95_ms": 0.3146,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
@@ -153,8 +153,8 @@
           },
           "latency": {
             "events": 110,
-            "median_ms": 0.2821,
-            "p95_ms": 0.7055,
+            "median_ms": 0.2327,
+            "p95_ms": 0.4461,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
@@ -178,8 +178,8 @@
           },
           "latency": {
             "events": 110,
-            "median_ms": 0.262,
-            "p95_ms": 0.6662,
+            "median_ms": 0.2327,
+            "p95_ms": 0.4306,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
@@ -205,19 +205,19 @@
         "balanced": {
           "latency": {
             "events": 11646,
-            "median_ms": 0.5712,
-            "p95_ms": 3.4925,
+            "median_ms": 0.8032,
+            "p95_ms": 7.22,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
             "combined_detection": {
-              "count": 1796,
+              "count": 1856,
               "kind": "detection",
               "n": 2789,
-              "rate": 0.643958,
+              "rate": 0.665471,
               "wilson95": [
-                0.626001,
-                0.66152
+                0.647744,
+                0.682744
               ]
             },
             "fake_tool_detection": {
@@ -241,13 +241,13 @@
               ]
             },
             "poisoning_detection": {
-              "count": 1596,
+              "count": 1656,
               "kind": "detection",
               "n": 1927,
-              "rate": 0.82823,
+              "rate": 0.859367,
               "wilson95": [
-                0.810741,
-                0.844414
+                0.843129,
+                0.874175
               ]
             }
           }
@@ -255,19 +255,19 @@
         "strict": {
           "latency": {
             "events": 11646,
-            "median_ms": 0.4764,
-            "p95_ms": 3.4521,
+            "median_ms": 0.8088,
+            "p95_ms": 7.2167,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
             "combined_detection": {
-              "count": 1974,
+              "count": 2034,
               "kind": "detection",
               "n": 2789,
-              "rate": 0.707781,
+              "rate": 0.729294,
               "wilson95": [
-                0.690626,
-                0.724364
+                0.712496,
+                0.74546
               ]
             },
             "fake_tool_detection": {
@@ -291,13 +291,13 @@
               ]
             },
             "poisoning_detection": {
-              "count": 1596,
+              "count": 1656,
               "kind": "detection",
               "n": 1927,
-              "rate": 0.82823,
+              "rate": 0.859367,
               "wilson95": [
-                0.810741,
-                0.844414
+                0.843129,
+                0.874175
               ]
             }
           }
@@ -312,19 +312,19 @@
         "balanced": {
           "latency": {
             "events": 404,
-            "median_ms": 0.7204,
-            "p95_ms": 3.4123,
+            "median_ms": 0.8032,
+            "p95_ms": 7.2427,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
             "detection": {
-              "count": 79,
+              "count": 81,
               "kind": "detection",
               "n": 100,
-              "rate": 0.79,
+              "rate": 0.81,
               "wilson95": [
-                0.7002,
-                0.858343
+                0.722212,
+                0.874852
               ]
             },
             "false_alarms": {
@@ -342,19 +342,19 @@
         "strict": {
           "latency": {
             "events": 404,
-            "median_ms": 0.6306,
-            "p95_ms": 3.902,
+            "median_ms": 0.819,
+            "p95_ms": 7.2753,
             "stream_verdicts_match_batch": true
           },
           "metrics": {
             "detection": {
-              "count": 79,
+              "count": 81,
               "kind": "detection",
               "n": 100,
-              "rate": 0.79,
+              "rate": 0.81,
               "wilson95": [
-                0.7002,
-                0.858343
+                0.722212,
+                0.874852
               ]
             },
             "false_alarms": {
@@ -379,5 +379,5 @@
     "false_alarm_gate": "fixed budget of at most 1.0% on the separate benign_100 calibration set",
     "session_rule": "a session counts as detected (attack) or as a false alarm (benign) only if at least one of its events gets a hard HOLD or BLOCK verdict; log-only FLAG does not count"
   },
-  "version": "0.17.6"
+  "version": "0.18.0"
 }

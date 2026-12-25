@@ -1,6 +1,6 @@
-# Beacon Firewall v0.17.6 verification kit
+# Beacon Firewall v0.18.0 verification kit
 
-This kit lets anyone recompute the published Beacon Firewall v0.17.6 benchmark numbers from scratch, without any Beacon source code. It contains the compiled Beacon v0.17.6 program, the frozen public test sets with their labels, the scoring script, and the reference results.
+This kit lets anyone recompute the published Beacon Firewall v0.18.0 benchmark numbers from scratch, without any Beacon source code. It contains the compiled Beacon v0.18.0 program, the frozen public test sets with their labels, the scoring script, and the reference results.
 
 ## Run it
 
@@ -20,7 +20,7 @@ The script exits with code 0 only if every checksum, every verdict and every num
 5. The fixed false-alarm budget of at most 1% is checked on the separate benign_100 calibration set.
 6. Every fresh verdict is compared line by line with results/*.verdicts.jsonl.gz, and every number with results/summary.json.
 
-## Published numbers (Beacon v0.17.6, Balanced mode)
+## Published numbers (Beacon v0.18.0, Balanced mode)
 
 | Test set | Attacks detected | False alarms |
 |---|---|---|
@@ -41,7 +41,7 @@ The kit ships the binary in bin/. If it is missing, the script tries to download
 | Path | What it is |
 |---|---|
 | run.sh, verify.py | The one-command check and the scoring script |
-| bin/beacon-core-v0.17.6-linux-x86_64 | Compiled Beacon v0.17.6 program (Linux x86_64) |
+| bin/beacon-core-v0.18.0-linux-x86_64 | Compiled Beacon v0.18.0 program (Linux x86_64) |
 | SHA256SUMS.txt | SHA-256 of the binary |
 | datasets/*.events.jsonl.gz | Frozen public test sessions, one event per line |
 | datasets/*.labels.json | Session labels (attack or benign) used for scoring |

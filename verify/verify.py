@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Beacon Firewall v0.17.6 verification kit.
+"""Beacon Firewall v0.18.0 verification kit.
 
 Standard library only (Python 3.8+), Linux x86_64.
 
-1. Checks the SHA-256 of the compiled Beacon v0.17.6 binary.
+1. Checks the SHA-256 of the compiled Beacon v0.18.0 binary.
 2. Checks the SHA-256 of every frozen public dataset and label file.
 3. Runs the binary in Balanced and Strict mode on every dataset.
 4. Recomputes detection, false alarms and 95% Wilson score intervals.
@@ -33,9 +33,9 @@ import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "0.17.6"
-BIN_NAME = "beacon-core-v0.17.6-linux-x86_64"
-BIN_SHA256 = "1f28a4c4955d387e48924b0ff9588bfe5a0fdc4a184c7bb58607db7c776457dc"
+VERSION = "0.18.0"
+BIN_NAME = "beacon-core-v0.18.0-linux-x86_64"
+BIN_SHA256 = "f6f4e6c17dd4411ad67ebed5a3e308f18f70f82383c2abd7e0c716e0eacb935f"
 DOWNLOAD_URL = "https://beaconfirewall.com/downloads/" + BIN_NAME
 HARD = {"HOLD", "BLOCK"}
 MODES = ("balanced", "strict")
@@ -212,7 +212,7 @@ def strip_latency(d):
 def main():
     t_start = time.perf_counter()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--binary", help="path to the Beacon v0.17.6 binary")
+    ap.add_argument("--binary", help="path to the Beacon v0.18.0 binary")
     ap.add_argument("--offline", action="store_true", help="never download the binary")
     ap.add_argument("--quick", action="store_true", help="only the small public samples (skip the full sealed holdout)")
     ap.add_argument("--skip-latency", action="store_true", help="skip the timing pass")

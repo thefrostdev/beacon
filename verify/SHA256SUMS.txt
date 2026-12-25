@@ -1,1 +1,1 @@
-1f28a4c4955d387e48924b0ff9588bfe5a0fdc4a184c7bb58607db7c776457dc  beacon-core-v0.17.6-linux-x86_64
+f6f4e6c17dd4411ad67ebed5a3e308f18f70f82383c2abd7e0c716e0eacb935f  beacon-core-v0.18.0-linux-x86_64

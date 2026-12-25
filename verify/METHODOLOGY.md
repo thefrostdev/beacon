@@ -1,8 +1,8 @@
-# Methodology: Beacon Firewall v0.17.6 verification
+# Methodology: Beacon Firewall v0.18.0 verification
 
 ## What is tested
 
-Beacon Firewall v0.17.6 is tested as a compiled program. The kit contains no Beacon source code. The program is deterministic: the same input always gives the same verdicts, so there is no random seed and no run-to-run variation. The binary SHA-256 is 1f28a4c4955d387e48924b0ff9588bfe5a0fdc4a184c7bb58607db7c776457dc, and it reports "beacon-core 0.17.6".
+Beacon Firewall v0.18.0 is tested as a compiled program. The kit contains no Beacon source code. The program is deterministic: the same input always gives the same verdicts, so there is no random seed and no run-to-run variation. The binary SHA-256 is 1f28a4c4955d387e48924b0ff9588bfe5a0fdc4a184c7bb58607db7c776457dc, and it reports "beacon-core 0.18.0".
 
 ## Test sets
 

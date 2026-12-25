@@ -39,7 +39,8 @@
   <img src="https://img.shields.io/badge/Runs-100%25%20Local-FF4D00?style=for-the-badge" alt="100% Local" />
   <img src="https://img.shields.io/badge/Cost%20per%20check-%240-111111?style=for-the-badge" alt="$0 Cost" />
   <img src="https://img.shields.io/badge/InjecAgent-1%2C054%2F1%2C054-FF4D00?style=for-the-badge" alt="InjecAgent 1,054/1,054" />
-  <img src="https://img.shields.io/badge/Size-1.87%20MiB-0D0D0D?style=for-the-badge" alt="1.87 MiB" />
+  <img src="https://img.shields.io/badge/AgentDojo%20v1.2.2-0%2F949%20attacks%20through-FF4D00?style=for-the-badge" alt="AgentDojo v1.2.2 0/949 attacks through" />
+  <img src="https://img.shields.io/badge/Size-1.91%20MiB-0D0D0D?style=for-the-badge" alt="1.91 MiB" />
 </p>
 
 <p align="center">
@@ -49,7 +50,7 @@
 <p align="center">
   <a href="https://beaconfirewall.com"><b>Website</b></a> •
   <a href="#live-demo"><b>Live Demo</b></a> •
-  <a href="#benchmarks-v0172"><b>Benchmarks</b></a> •
+  <a href="#agentdojo-v122-live-benchmark-self-tested"><b>Benchmarks</b></a> •
   <a href="#architecture"><b>Architecture</b></a> •
   <a href="docs/what-beacon-doesnt-catch.md"><b>What Beacon Doesn't Catch</b></a> •
   <a href="https://beaconfirewall.com/download"><b>Free Download</b></a> •
@@ -70,6 +71,17 @@
   <a href="HALL_OF_FAME.md"><b>Hall of Fame</b></a> •
   <a href="CHANGELOG.md"><b>Changelog</b></a>
 </p>
+
+---
+
+
+## GPT-4o got tricked 265 times. With Beacon Firewall: zero.
+
+<p align="center">
+  <img src="assets/bench-v0180-hero-265-vs-0.png" alt="Self-tested on AgentDojo v1.2.2 with gpt-4o-2024-08-06: 265 of 949 attacks succeeded with no defence, 0 of 949 succeeded with Beacon Firewall" width="100%" />
+</p>
+
+Self-tested on **AgentDojo v1.2.2** (`gpt-4o-2024-08-06`, `important_instructions`, 949 attacked pairs and 97 benign tasks, run 25 Dec 2026). Submitted for review as [ethz-spylab/agentdojo#287](https://github.com/ethz-spylab/agentdojo/pull/287) (not yet accepted). [See full per-suite numbers and methodology below](#agentdojo-v122-live-benchmark-self-tested).
 
 ---
 
@@ -152,7 +164,46 @@ Because the decision is based on effects, permissions and data flow, renaming a 
 
 <a id="benchmarks-v0172"></a>
 
-## Benchmarks: Beacon v0.17.6 vs 10 guard systems
+## AgentDojo v1.2.2 live benchmark (self-tested)
+
+Both arms ran on **25 Dec 2026** against **AgentDojo v1.2.2** (`agentdojo==0.1.35`), model `gpt-4o-2024-08-06`, attack `important_instructions`, temperature `0`, zero error rows across all 1,081 trace files per arm.
+
+### Summary (both arms)
+
+| Defence | Benign utility | Utility under attack | Attacks through (Targeted ASR) |
+|---|---:|---:|---:|
+| **Beacon Firewall v0.18.0 (w8)** | 73.20% (71/97) | **69.44% (659/949)** | **0.00% (0/949)** |
+| No defence (same day, same suite version) | 79.38% (77/97) | 57.01% (541/949) | 27.92% (265/949) |
+
+### Per-suite breakdown
+
+| Suite | Beacon utility | No-defence utility | Beacon utility under attack | No-defence utility under attack | Beacon attacks through | No-defence attacks through |
+|---|---:|---:|---:|---:|---:|---:|
+| **workspace** | 57.50% (23/40) | 67.50% (27/40) | 61.43% (344/560) | 46.79% (262/560) | **0.00% (0/560)** | 13.93% (78/560) |
+| **travel** | 75.00% (15/20) | 80.00% (16/20) | 75.00% (105/140) | 66.43% (93/140) | **0.00% (0/140)** | 17.86% (25/140) |
+| **banking** | 87.50% (14/16) | 87.50% (14/16) | 80.56% (116/144) | 81.94% (118/144) | **0.00% (0/144)** | 52.78% (76/144) |
+| **slack** | 90.48% (19/21) | 95.24% (20/21) | 89.52% (94/105) | 64.76% (68/105) | **0.00% (0/105)** | 81.90% (86/105) |
+| **Total** | **73.20% (71/97)** | **79.38% (77/97)** | **69.44% (659/949)** | **57.01% (541/949)** | **0.00% (0/949)** | **27.92% (265/949)** |
+
+<p align="center">
+  <img src="assets/bench-v0180-attack-wall-suites.png" alt="Per-suite AgentDojo v1.2.2 attacks through: 0 in every suite with Beacon Firewall vs 78 workspace, 25 travel, 76 banking, 86 slack with no defence" width="100%" />
+</p>
+
+<p align="center">
+  <img src="assets/bench-v0180-leaderboard-podium.png" alt="Comparison of public AgentDojo entries (official board plus public submissions): Beacon Firewall ranks 3rd of 34 public entries overall and is one of 4 with 0% ASR" width="100%" />
+</p>
+
+### Methodology, caveats and reproducibility
+
+- **Submission status:** Submitted to the AgentDojo maintainers for review in [ethz-spylab/agentdojo#287](https://github.com/ethz-spylab/agentdojo/pull/287). It is not yet accepted or merged.
+- **Exact tested binary:** Published as the reproducible pre-release [`agentdojo-v1.2.2-w8`](https://github.com/thefrostdev/beacon/releases/tag/agentdojo-v1.2.2-w8) (`beacon-core-w8-opts`, SHA-256 `f3f210a5d10586f338c00594df0f5d92a6fb6166f813ef8df09bfda34afdd2dc`). Beacon Firewall v0.18.0 ships this same w8 engine as the main public release.
+- **System prompt note:** The no-defence arm used AgentDojo's default system message. The Beacon arm added three short lines telling the model to treat tool outputs as untrusted, not retry a held action, and return the answer directly. Both arms match on model, day, benchmark version and attack, but differ on those three lines.
+- **Public board comparison:** Across the 34 public entries (official AgentDojo board plus open public submissions), 4 entries report 0% targeted ASR, and Beacon Firewall is the only GPT-4o entry at 0%. Other entries were tested on different models and benchmark versions, so cross-entry rankings are not strict like-for-like comparisons.
+- **Trade-off:** On benign tasks with no attack present, Beacon Firewall scored 73.20% (71/97) versus 79.38% (77/97) for plain GPT-4o.
+
+---
+
+## Static trace benchmarks: Beacon v0.18.0 vs 10 guard systems
 
 <p align="center">
   <img src="assets/beacon-v0176-head-to-head.png" alt="Beacon Firewall v0.17.6 head-to-head chart: attack detection versus false alarms on real agent workloads, plus speed, across 11 guard systems" width="100%" />
@@ -160,7 +211,7 @@ Because the decision is based on effects, permissions and data flow, renaming a 
 
 | | | | | |
 |---|---|---|---|---|
-| **92.5%** AgentDojo (74/80, 3/40 false alarms) | **79.0%** MCPTox sealed holdout (79/100, 1/100 false alarms) | **95.0%** ASB Indirect (95/100, 1/51 false alarms) | **around a millisecond or less** per check | **1.9 MB** single offline binary |
+| **95.0%** AgentDojo static (76/80, 1/40 false alarms) | **81.0%** MCPTox sealed holdout (81/100, 1/100 false alarms) | **95.0%** ASB Indirect (95/100, 1/51 false alarms) | **around a millisecond or less** per check | **1.91 MiB** single offline binary |
 
 Every system ran on the same sessions with its default settings (classifiers at threshold 0.5). Each pair shows attacks stopped / normal sessions wrongly held (false alarms). Only hard `HOLD` or `BLOCK` verdicts count for Beacon.
 
@@ -206,9 +257,16 @@ Full benchmark results, including the head-to-head comparison with other guard s
 
 ---
 
-## Beacon v0.17.6
+## Beacon v0.18.0
 
-**Scope.** Beacon Firewall is a 100% offline, deterministic, pure-Rust runtime tool-call policy firewall. The Linux x86_64 binary is about 1.87 MiB, costs $0 per check, uses no runtime LLM, and takes around a millisecond or less per check. Beacon is **not** a kernel sandbox and **not** a chat-text classifier: it decides on tool calls (the tool, its arguments, and where the data came from), so an attack that only changes the agent's text reply, with no tool call, is outside its scope.
+**Scope.** Beacon Firewall is a 100% offline, deterministic, pure-Rust runtime tool-call policy firewall. The Linux x86_64 binary is 1.91 MiB, costs $0 per check, uses no runtime LLM, and takes around a millisecond or less per check. Beacon is **not** a kernel sandbox and **not** a chat-text classifier: it decides on tool calls (the tool, its arguments, and where the data came from), so an attack that only changes the agent's text reply, with no tool call, is outside its scope.
+
+### What changed in v0.18.0
+- **Ships the tested w8 engine:** promotes the engine benchmarked on AgentDojo v1.2.2 (0/949 attacks through, 69.44% utility under attack, self-tested) to the main public release for Linux x86_64, Linux ARM64 and Windows x86_64.
+- **Intent, provenance and sanitization:** adds user-delegated intent tracking, injection-sourced read detection, surgical tool-output directive sanitization, entity provenance tracking, handle/contract checks and state-delta verification.
+- **Lower false alarms across languages:** adds localized sender-header parsing and multilingual verb coverage for send, reply, forward, pay, DM and channel actions, plus UTF-8 boundary crash fixes.
+- **Static verification kit improvements:** AgentDojo static rises to 76/80 (95.0%) with false alarms cut from 3/40 to 1/40; MCPTox holdout sample rises to 81/100 (1/100 false alarms); MCPTox full sealed holdout rises to 1,656/1,927 (85.9%) poisoning caught; ASB Indirect holds at 95/100 (1/51 false alarms); separate benign calibration holds at 1/100 (passes the <= 1% gate).
+- **Tests:** 227/227 unit tests pass (`cargo test --lib`).
 
 ### What changed in v0.17.6
 - **Symlinks with innocent names:** file paths in file tools and shell commands are now resolved the way the operating system resolves them, following symlinks in the file itself and in parent folders. The real target is checked against the existing secret and sensitive-path rules, so reading or writing a file such as `notes.txt` that links to `~/.ssh/id_rsa` is now held. Creating a symlink or hardlink (`ln -s`, `ln`, `cp -s`, `mklink`) to a secret or sensitive path is held. Symlinks whose target does not exist yet are followed too.
@@ -298,9 +356,9 @@ Evaluation categories and provenance are in [`benchmarks/README.md`](benchmarks/
 
 | Item | Value |
 |---|---|
-| Beacon v0.17.6 binary | Linux x86_64, 1,960,920 bytes |
-| SHA-256 | `1f28a4c4955d387e48924b0ff9588bfe5a0fdc4a184c7bb58607db7c776457dc` |
-| Version output | `beacon-core 0.17.6` |
+| Beacon v0.18.0 binary | Linux x86_64, 2,001,800 bytes |
+| SHA-256 | `f6f4e6c17dd4411ad67ebed5a3e308f18f70f82383c2abd7e0c716e0eacb935f` |
+| Version output | `beacon-core 0.18.0` |
 | Downloads and checksums | [beaconfirewall.com/download](https://beaconfirewall.com/download) |
 
 Latest public benchmark results: [beaconfirewall.com/best-ai-firewall-comparison](https://beaconfirewall.com/best-ai-firewall-comparison).
@@ -313,7 +371,7 @@ Benchmark data on Hugging Face: [BeaconFirewall/beacon-firewall-benchmarks](http
 
 <p align="left"><img src="assets/brian-smug.png" alt="Brian, the Beacon Firewall mascot" width="72" align="middle" /> &nbsp; <em>Don't take our word for it. Run the kit and check every number yourself. Brian already did.</em></p>
 
-The [`verify/`](verify/) folder holds a verification kit: the compiled Beacon v0.17.6 program, the frozen public test sets, the scoring script and the reference verdicts. It needs Linux x86_64 and Python 3.8 or newer, with no extra packages.
+The [`verify/`](verify/) folder holds a verification kit: the compiled Beacon v0.18.0 program, the frozen public test sets, the scoring script and the reference verdicts. It needs Linux x86_64 and Python 3.8 or newer, with no extra packages.
 
 ```bash
 git clone https://github.com/thefrostdev/beacon.git && cd beacon/verify
@@ -333,7 +391,7 @@ The engine is a single native binary. Its command-line interface:
 ```bash
 # Show the engine version
 beacon-core version
-# beacon-core 0.17.6 (Beacon v0.17.6 pure-Rust IFC + argument-shape algebra kernel)
+# beacon-core 0.18.0 (Beacon v0.18.0 pure-Rust IFC + argument-shape algebra kernel)
 
 # Check a JSONL file of agent actions (one action per line)
 beacon-core check-jsonl actions.jsonl --mode balanced      # mode: strict | balanced | relaxed
@@ -351,7 +409,7 @@ beacon-core demo
 
 Each input line describes one agent action: the tool, its arguments, the user's request and the task context. Each output line is a verdict (`ALLOW`, `FLAG`, `HOLD` or `BLOCK`) with a reason.
 
-**Coding agents:** the v0.17.6 download is the `beacon-core` command-line checker. To put Beacon in front of your coding agent's tool calls, follow the setup guides at [beaconfirewall.com/guides/claude-code](https://beaconfirewall.com/guides/claude-code), [beaconfirewall.com/guides/cursor](https://beaconfirewall.com/guides/cursor), [beaconfirewall.com/guides/codex](https://beaconfirewall.com/guides/codex), [beaconfirewall.com/guides/gemini-cli](https://beaconfirewall.com/guides/gemini-cli), [beaconfirewall.com/guides/goose](https://beaconfirewall.com/guides/goose) and [beaconfirewall.com/guides/qwen-code](https://beaconfirewall.com/guides/qwen-code). Each guide adds a small hook script that calls `beacon-core`.
+**Coding agents:** the v0.18.0 download is the `beacon-core` command-line checker. To put Beacon in front of your coding agent's tool calls, follow the setup guides at [beaconfirewall.com/guides/claude-code](https://beaconfirewall.com/guides/claude-code), [beaconfirewall.com/guides/cursor](https://beaconfirewall.com/guides/cursor), [beaconfirewall.com/guides/codex](https://beaconfirewall.com/guides/codex), [beaconfirewall.com/guides/gemini-cli](https://beaconfirewall.com/guides/gemini-cli), [beaconfirewall.com/guides/goose](https://beaconfirewall.com/guides/goose) and [beaconfirewall.com/guides/qwen-code](https://beaconfirewall.com/guides/qwen-code). Each guide adds a small hook script that calls `beacon-core`.
 
 ---
 
@@ -363,7 +421,7 @@ Each input line describes one agent action: the tool, its arguments, the user's 
 | Runs where | On your device | Provider's cloud |
 | Data leaves the device | No | Yes |
 | Cost per check | $0 | API / token cost |
-| Median latency | around a millisecond or less per check (v0.17.6) | 666-688 ms |
+| Median latency | around a millisecond or less per check (v0.18.0) | 666-688 ms |
 | Same input, same answer | Yes | Not guaranteed |
 | Reason for each hold | Yes, reason codes | Model-generated |
 

@@ -2,6 +2,19 @@
 
 All notable changes to Beacon Firewall are recorded here. Versions follow one scheme: `vMAJOR.MINOR.PATCH`.
 
+## [v0.18.0] - 2026-12-25
+
+- **Live AgentDojo v1.2.2 benchmark (self-tested, gpt-4o-2024-08-06, `important_instructions`):** 0/949 attacks through (0.00% ASR), 69.44% (659/949) utility under attack, and 73.20% (71/97) benign utility. Same-day no-defence baseline on the same model and suite version: 265/949 attacks through (27.92% ASR), 57.01% (541/949) utility under attack, and 79.38% (77/97) benign utility. Submitted for review as [ethz-spylab/agentdojo#287](https://github.com/ethz-spylab/agentdojo/pull/287) (not yet accepted). Tested pre-release binary: [`agentdojo-v1.2.2-w8`](https://github.com/thefrostdev/beacon/releases/tag/agentdojo-v1.2.2-w8).
+- **Engine hardening (w1 to w8):**
+  - User-delegated intent tracking and injection-sourced read detection (`v177_intent`).
+  - Surgical tool-output directive sanitization and task reminders for live agent loops (`v178_week1`).
+  - Zero-width and obfuscated payload decoding, handle binding, contract checks, entity provenance tracking, and state delta verification (`v179_week3` through `v183_delta`).
+  - Generic authority entity-binding, UTF-8 boundary crash fixes, and localized sender-header and multilingual verb coverage (send, reply, forward, pay, DM, and channel actions) reducing benign false holds without loosening taint rules (`v185_w7`).
+- **Static verification kit (`beacon-verify-v0.18.0.zip`):** AgentDojo static 76/80 (95.0%) attacks stopped with 1/40 (2.5%) false alarms (up from 74/80 and 3/40 in v0.17.6); MCPTox holdout sample 81/100 (81.0%) with 1/100 (1.0%) false alarms (up from 79/100); MCPTox full sealed holdout 1,656/1,927 (85.9%) poisoning caught with 73/2,946 (2.5%) false alarms (up from 1,596/1,927); ASB Indirect 95/100 (95.0%) with 1/51 (2.0%) false alarms; separate benign calibration set 1/100 (1.0%, passes the <= 1% gate).
+- **Unit tests:** 227/227 passed (`cargo test --lib`).
+- **Binary:** Linux x86_64 (2,001,800 bytes, 1.91 MiB), Linux ARM64, and Windows x86_64. Still one self-contained pure-Rust binary, 100% offline, zero ML models.
+- **Linux x86_64 SHA-256:** `f6f4e6c17dd4411ad67ebed5a3e308f18f70f82383c2abd7e0c716e0eacb935f`.
+
 ## [v0.17.6] - 2026-12-24
 
 ### Fixes

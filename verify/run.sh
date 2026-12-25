@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command verification for Beacon Firewall v0.17.6.
+# One-command verification for Beacon Firewall v0.18.0.
 #   ./run.sh            full check (small public samples + full MCPTox sealed holdout)
 #   ./run.sh --quick    small public samples only
 set -euo pipefail
