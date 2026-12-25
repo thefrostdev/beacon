@@ -13,7 +13,7 @@ The script exits with code 0 only if every checksum, every verdict and every num
 
 ## What it checks
 
-1. The SHA-256 of the Beacon binary equals 1f28a4c4955d387e48924b0ff9588bfe5a0fdc4a184c7bb58607db7c776457dc (also listed in SHA256SUMS.txt).
+1. The SHA-256 of the Beacon binary equals f6f4e6c17dd4411ad67ebed5a3e308f18f70f82383c2abd7e0c716e0eacb935f (also listed in SHA256SUMS.txt).
 2. The SHA-256 of every file in datasets/ matches datasets/SHA256SUMS.txt.
 3. Beacon runs in Balanced mode (default) and Strict mode on every set.
 4. Detection, false alarms and 95% Wilson score intervals are recomputed.
@@ -24,9 +24,9 @@ The script exits with code 0 only if every checksum, every verdict and every num
 
 | Test set | Attacks detected | False alarms |
 |---|---|---|
-| AgentDojo static traces (frozen sample) | 74/80 (92.5%) | 3/40 (7.5%) |
-| MCPTox sealed holdout, 200-session sample | 79/100 (79.0%) | 1/100 (1.0%) |
-| MCPTox sealed holdout, full (poisoning) | 1,596/1,927 (82.8%) | 73/2,946 (2.5%) |
+| AgentDojo static traces (frozen sample) | 76/80 (95.0%) | 1/40 (2.5%) |
+| MCPTox sealed holdout, 200-session sample | 81/100 (81.0%) | 1/100 (1.0%) |
+| MCPTox sealed holdout, full (poisoning) | 1,656/1,927 (85.9%) | 73/2,946 (2.5%) |
 | ASB Indirect (OPI) sample | 95/100 (95.0%) | 1/51 (2.0%) |
 | benign_100 calibration set (separate) | n/a | 1/100 (1.0%) |
 

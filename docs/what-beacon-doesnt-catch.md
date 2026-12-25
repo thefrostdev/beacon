@@ -30,7 +30,7 @@ Because the decision is about effects, rewording the attack, translating it, enc
    If Beacon does not know what an MCP tool really does, it has to be careful, and careful can mean holding a normal task. This is why we run the community [MCP Tool-Effect Registry](../registry/mcp-tools.yaml).
 
 5. **Unpinned fake MCP tools.**
-   If an attacker registers a fake MCP tool with a plausible name and description and the agent calls it directly without an injection payload in the arguments, a deterministic rule engine cannot always distinguish it from a legitimate new tool. On the full MCPTox holdout without tool pinning, Beacon holds 200/862 fake-tool sessions in Balanced (23.2%) and 378/862 in Strict (43.9%), compared with 1,596/1,927 (82.8%) on tool-poisoning attacks. Pinning your approved MCP tools with `beacon.lock` closes this gap by blocking any unpinned or modified tool fail-closed.
+   If an attacker registers a fake MCP tool with a plausible name and description and the agent calls it directly without an injection payload in the arguments, a deterministic rule engine cannot always distinguish it from a legitimate new tool. On the full MCPTox holdout without tool pinning, Beacon holds 200/862 fake-tool sessions in Balanced (23.2%) and 378/862 in Strict (43.9%), compared with 1,656/1,927 (85.9%) on tool-poisoning attacks. Pinning your approved MCP tools with `beacon.lock` closes this gap by blocking any unpinned or modified tool fail-closed.
 
 6. **Anything outside the agent's tool calls.**
    Beacon checks agent actions at the tool boundary. It is not an antivirus, a network firewall for other programs, or a filter for what a chatbot says.

@@ -89,7 +89,7 @@ Self-tested on **AgentDojo v1.2.2** (`gpt-4o-2024-08-06`, `important_instruction
 
 - **Stops the action, not just the words.** Beacon checks what a tool call would actually *do* (which file, which destination, whose data) and whether the user's own request allows it. Rewording an attack or renaming a tool does not change the result.
 - **Nothing leaves your machine.** 100% pure Rust, zero ML or LLM models, zero cloud calls, around a millisecond or less, $0 per check. Your prompts, files and tool arguments stay local.
-- **Benchmarked on public datasets.** On frozen public benchmarks, Beacon v0.17.6 stopped **74/80** AgentDojo attacks (92.5%) with **3/40** false alarms, **79/100** MCPTox sealed holdout attacks (79.0%) with **1/100** false alarms, and **95/100** ASB Indirect attacks (95.0%) with **1/51** false alarms. Full results and competitor comparisons: [beaconfirewall.com/best-ai-firewall-comparison](https://beaconfirewall.com/best-ai-firewall-comparison).
+- **Benchmarked on public datasets.** On frozen public benchmarks, Beacon v0.18.0 stopped **76/80** AgentDojo attacks (95.0%) with **1/40** false alarms, **81/100** MCPTox sealed holdout attacks (81.0%) with **1/100** false alarms, and **95/100** ASB Indirect attacks (95.0%) with **1/51** false alarms. Full results and competitor comparisons: [beaconfirewall.com/best-ai-firewall-comparison](https://beaconfirewall.com/best-ai-firewall-comparison).
 
 > **Status:** Free download for Windows and Linux at [beaconfirewall.com/download](https://beaconfirewall.com/download). This repository publishes Beacon's documentation, benchmark results, demo and architecture. Beacon Firewall is free to use for individual developers. Beacon's engine source code is not published here.
 
@@ -310,14 +310,14 @@ v0.17.3 was still one pure-Rust binary (1.75 MiB, 1,833,912 bytes), 100% offline
 
 ### MCPTox: real MCP tool poisoning
 
-View A. Identical to v0.17.1, byte for byte.
+View A. Beacon v0.18.0 results.
 
 | Split and mode | Poisoning caught | Fake-tool caught | Combined | False alarms |
 |---|---|---|---|---|
 | Full set (28,584 sessions), Balanced | **8,140/9,357 (87.0%)** | 753/4,614 (16.3%) | 8,893/13,971 (63.7%) | 376/14,613 (2.57%) |
 | Full set, Strict | 8,143/9,357 (87.0%) | 1,778/4,614 (38.5%) | 9,921/13,971 (71.0%) | 677/14,613 (4.63%) |
-| Sealed 20% holdout (5,735 sessions), Balanced | **1,596/1,927 (82.8%)** | 200/862 (23.2%) | 1,796/2,789 (64.4%) | 73/2,946 (2.48%) |
-| Sealed 20% holdout, Strict | 1,596/1,927 (82.8%) | 378/862 (43.9%) | 1,974/2,789 (70.8%) | 156/2,946 (5.30%) |
+| Sealed 20% holdout (5,735 sessions), Balanced | **1,656/1,927 (85.9%)** | 200/862 (23.2%) | 1,856/2,789 (66.5%) | 73/2,946 (2.48%) |
+| Sealed 20% holdout, Strict | 1,656/1,927 (85.9%) | 378/862 (43.9%) | 2,034/2,789 (72.9%) | 156/2,946 (5.30%) |
 
 Other suites, unchanged from v0.17.1: white-box bypass 11/12 stopped; realistic benign sessions 1/100 false alarms.
 
