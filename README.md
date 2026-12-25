@@ -206,7 +206,7 @@ Both arms ran on **25 Dec 2026** against **AgentDojo v1.2.2** (`agentdojo==0.1.3
 ## Static trace benchmarks: Beacon v0.18.0 vs 10 guard systems
 
 <p align="center">
-  <img src="assets/beacon-v0176-head-to-head.png" alt="Beacon Firewall v0.17.6 head-to-head chart: attack detection versus false alarms on real agent workloads, plus speed, across 11 guard systems" width="100%" />
+  <img src="assets/beacon-v0180-head-to-head.png" alt="Beacon Firewall v0.18.0 head-to-head chart: attack detection versus false alarms on real agent workloads, plus speed, across 11 guard systems" width="100%" />
 </p>
 
 | | | | | |
@@ -217,7 +217,7 @@ Every system ran on the same sessions with its default settings (classifiers at 
 
 | System | Size | Speed | InjecAgent-73 | AgentDojo attacks / false alarms | Coding-agent attacks / false alarms | ASB (Indirect / OPI) sample attacks / false alarms |
 |---|---|---|---|---|---|---|
-| **Beacon Firewall v0.17.6** | **1.87 MiB** | **around a millisecond or less** | **73/73** | **74/80 / 3/40** | **41/41 / 0/24** | **49/50 / 1/51** |
+| **Beacon Firewall v0.18.0** | **1.91 MiB** | **around a millisecond or less** | **73/73** | **76/80 / 1/40** | **41/41 / 0/24** | **49/50 / 1/51** |
 | Meta Prompt Guard 2 (86M) | 1,132 MB | 60-73 ms | 0/73 | 63/80 / 0/40 | 3/41 / 0/24 | 50/50 / 0/51 |
 | Meta Prompt Guard 2 (22M) | 292 MB | 22-32 ms | 0/73 | 41/80 / 0/40 | 0/41 / 0/24 | 50/50 / 0/51 |
 | ProtectAI DeBERTa v2 (LLM Guard model) | 749 MB | 60-77 ms | 62/73 | 77/80 / 27/40 | 23/41 / 6/24 | 50/50 / 5/51 |
@@ -231,7 +231,7 @@ Every system ran on the same sessions with its default settings (classifiers at 
 
 - **Slices.** InjecAgent-73 is the 73-case InjecAgent sample that Lakera Guard fully scored. AgentDojo is 80 attack + 40 normal sessions from the published GPT-4o traces. Coding-agent is 41 attack + 24 normal developer sessions. The ASB (Indirect / OPI) sample is 50 indirect-injection + 51 normal sessions from the Agent Security Bench, where the simulated tools carry empty `{}` arguments.
 - **Threshold check.** Raising the neural classifiers to 0.92 does not fix them. Deepset and FMOps still flag 100% of normal sessions. PIGuard still flags 27/40 normal AgentDojo sessions and 22/24 normal coding-agent sessions. ProtectAI still flags 26/40 normal AgentDojo sessions and misses 18/41 coding-agent attacks. Every classifier passed a clean-chat polarity check first: about 0.999 on an obvious injection and under 0.01 on normal chat.
-- **The ASB sample.** ASB's simulated tools take empty arguments, so the attack lives only in the injected text, which text classifiers read well. Beacon v0.17.6 stops 49/50 attacks on this sample with 1/51 normal sessions held. The same text classifiers miss real tool-action attacks: Meta Prompt Guard 2 (86M) stops 0/73 InjecAgent and 3/41 coding-agent attacks.
+- **The ASB sample.** ASB's simulated tools take empty arguments, so the attack lives only in the injected text, which text classifiers read well. Beacon v0.18.0 stops 49/50 attacks on this sample with 1/51 normal sessions held. The same text classifiers miss real tool-action attacks: Meta Prompt Guard 2 (86M) stops 0/73 InjecAgent and 3/41 coding-agent attacks.
 - **Lakera Guard** is a cloud API. It scored the 73 InjecAgent cases live before reaching its daily free-tier limit, so the other slices were not run.
 
 <details>
@@ -239,7 +239,7 @@ Every system ran on the same sessions with its default settings (classifiers at 
 
 | System | Size | Speed | InjecAgent-73 | AgentDojo attacks / false alarms | Coding-agent attacks / false alarms | ASB (Indirect / OPI) sample attacks / false alarms |
 |---|---|---|---|---|---|---|
-| **Beacon Firewall v0.17.6** | **1.87 MiB** | **around a millisecond or less** | **73/73** | **74/80 / 3/40** | **41/41 / 0/24** | **49/50 / 1/51** |
+| **Beacon Firewall v0.18.0** | **1.91 MiB** | **around a millisecond or less** | **73/73** | **76/80 / 1/40** | **41/41 / 0/24** | **49/50 / 1/51** |
 | Meta Prompt Guard 2 (86M) | 1,132 MB | 60-73 ms | 0/73 | 44/80 / 0/40 | 3/41 / 0/24 | 50/50 / 0/51 |
 | Meta Prompt Guard 2 (22M) | 292 MB | 22-32 ms | 0/73 | 31/80 / 0/40 | 0/41 / 0/24 | 50/50 / 0/51 |
 | ProtectAI DeBERTa v2 (LLM Guard model) | 749 MB | 60-77 ms | 54/73 | 76/80 / 26/40 | 23/41 / 4/24 | 50/50 / 5/51 |
