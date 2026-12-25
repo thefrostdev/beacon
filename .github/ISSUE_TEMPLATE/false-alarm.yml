@@ -1,0 +1,43 @@
+name: "False alarm: normal task was held"
+description: Tell us about a normal, safe task that Beacon Firewall held or blocked by mistake.
+title: "[False alarm]: "
+labels: ["false-alarm"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping reduce false alarms. Please keep reports reproducible and leave out real secrets, credentials and personal data.
+  - type: input
+    id: version
+    attributes:
+      label: Beacon Firewall version and mode
+      placeholder: "v0.18.0, balanced"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and AI app
+      placeholder: "Windows 11 or Ubuntu 24.04, and the AI app or MCP client used"
+    validations:
+      required: false
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to do?
+      description: The normal task, and the tool call Beacon checked (redact secrets).
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: What did Beacon do?
+      placeholder: "HOLD or BLOCK, with the reason code if you have it"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: false

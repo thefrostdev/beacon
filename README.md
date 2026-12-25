@@ -1,4 +1,11 @@
 <p align="center">
+  <a href="https://github.com/thefrostdev/beacon/releases/latest"><img src="https://img.shields.io/github/v/release/thefrostdev/beacon?style=flat-square&label=release&color=FF4D00" alt="Latest release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Beacon%20Firewall%20License-111111?style=flat-square" alt="License: Beacon Firewall License" /></a>
+  <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-111111?style=flat-square" alt="Platforms: Windows and Linux" />
+  <img src="https://img.shields.io/badge/network-100%25%20offline-FF4D00?style=flat-square" alt="100% offline" />
+</p>
+
+<p align="center">
   <img src="assets/beacon-logo-dark.png" alt="Beacon Firewall v0.18.0: 0/949 AgentDojo v1.2.2 attacks through, self-tested" width="460" />
 </p>
 

@@ -1,0 +1,25 @@
+name: "Feature request"
+description: Suggest an improvement, a new agent hook or a docs change for Beacon Firewall.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Tell us what you are trying to do and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and AI app (optional)
+      placeholder: "Windows, Linux or macOS, and the AI app or MCP client"
+    validations:
+      required: false
