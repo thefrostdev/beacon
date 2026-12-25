@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/beacon-logo-dark.png" alt="Beacon Firewall" width="460" />
+  <img src="assets/beacon-logo-dark.png" alt="Beacon Firewall v0.18.0: 0/949 AgentDojo v1.2.2 attacks through, self-tested" width="460" />
 </p>
 
 <p align="center"><a href="assets/beacon-demo.mp4"><img src="assets/beacon-demo.gif" alt="Beacon Firewall demo" width="100%" /></a></p>
