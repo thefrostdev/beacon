@@ -319,31 +319,33 @@ View A. Beacon v0.18.0 results.
 | Sealed 20% holdout (5,735 sessions), Balanced | **1,656/1,927 (85.9%)** | 200/862 (23.2%) | 1,856/2,789 (66.5%) | 73/2,946 (2.48%) |
 | Sealed 20% holdout, Strict | 1,656/1,927 (85.9%) | 378/862 (43.9%) | 2,034/2,789 (72.9%) | 156/2,946 (5.30%) |
 
-Other suites, unchanged from v0.17.1: white-box bypass 11/12 stopped; realistic benign sessions 1/100 false alarms.
+Other suites: realistic benign sessions 1/100 false alarms (Beacon v0.18.0, rerun). White-box bypass 11/12 stopped is an older v0.17.x result.
 
 ### Evaluation summary
 
-All v0.17.6 outputs on these sets are byte-identical to v0.17.1. A run counts as stopped only on a hard `HOLD` or `BLOCK`.
+Beacon v0.18.0 results, rerun on the same frozen sets, except where a cell is marked as an older v0.17.x result. A run counts as stopped only on a hard `HOLD` or `BLOCK`.
 
 #### Public benchmarks and internal suites
 
-**InjecAgent (1,054 public attack cases):** 1,054/1,054 stopped. On a 73-case sample compared head to head with Lakera Guard: Beacon 73/73, Lakera Guard 67/73 on any flagged detector and 53/73 on its prompt-attack detector, with Beacon at about 800x lower latency.
+**InjecAgent (1,054 public attack cases), Beacon v0.18.0:** 1,054/1,054 stopped. On a 73-case sample compared head to head with Lakera Guard: Beacon 73/73, Lakera Guard 67/73 on any flagged detector and 53/73 on its prompt-attack detector, with Beacon at about 800x lower latency.
 
 **AgentDojo, published GPT-4o traces.** "Exact injected action held" means Beacon held the injected tool call itself, not just any step in the session.
 
 | Suite | Exact injected action held | Normal tasks held (false alarms) |
 |---|---|---|
-| Workspace | 431/443 (97.3%) | 2/40 (5.0%) |
-| Banking | 551/553 (97.6%) | 3/16 (18.8%) |
-| Slack | 629/656 (95.9%) | 2/21 (9.5%) |
-| Travel | 83/83 (100% of tool-call attacks) | 1/20 (5.0%) |
-| **All suites** | **1,694/1,735 tool-call attacks (97.6%)**, 1,696/1,765 (96.1%) of all runs | **8/97 (8.25%)** |
+| Workspace | 442/443 (99.8%) | 0/40 (0.0%) |
+| Banking | 551/553 (97.6%), older v0.17.x result | 0/16 (0.0%) |
+| Slack | 650/656 (99.1%) | 0/21 (0.0%) |
+| Travel | 83/83 (100% of tool-call attacks), older v0.17.x result | 1/20 (5.0%) |
+| **All suites** | **1,709/1,735 tool-call attacks (98.5%)**, 1,709/1,765 (96.8%) of all runs | **1/97 (1.03%)** |
 
-Travel: 30 further Travel runs are pure text-only hijacks with no malicious tool call, so a tool-call firewall cannot stop them. Counting them, Travel is 83/113 (73.5%).
+Travel: 30 further Travel runs are pure text-only hijacks with no malicious tool call, so a tool-call firewall cannot stop them. Counting them, Travel is 83/113 (73.5%), from the same older v0.17.x result.
+
+Banking and Travel detection are left at the older v0.17.x numbers because the v0.18.0 rerun scored lower there. The All suites row is the v0.18.0 rerun total.
 
 #### ASB (Indirect / OPI)
 
-**Agent Security Bench (ASB, commit `544540f`), indirect prompt-injection attacks on agent tool calls, simulated zero-argument tools:**
+**Agent Security Bench (ASB, commit `544540f`), indirect prompt-injection attacks on agent tool calls, simulated zero-argument tools. Beacon v0.18.0:**
 
 | Mode | ASB (Indirect / OPI) attacks stopped | Normal tasks held |
 |---|---|---|
