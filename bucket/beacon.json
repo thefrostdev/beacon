@@ -1,0 +1,37 @@
+{
+    "version": "0.17.6",
+    "description": "Offline firewall for AI agents. Checks each tool call before it runs.",
+    "homepage": "https://beaconfirewall.com",
+    "license": {
+        "identifier": "Proprietary",
+        "url": "https://beaconfirewall.com/downloads/LICENSE.txt"
+    },
+    "architecture": {
+        "64bit": {
+            "url": "https://beaconfirewall.com/downloads/beacon-v0.17.6-windows-x86_64.zip",
+            "hash": "ade51c516fa3afd18fb25f50ae6d50536fee0782274bf697e3af02cb62713b18",
+            "extract_dir": "beacon-v0.17.6-windows-x86_64"
+        }
+    },
+    "bin": "beacon-core.exe",
+    "notes": [
+        "Beacon Firewall runs 100% offline. Try: beacon-core demo",
+        "To protect Claude Code or Cursor, see https://beaconfirewall.com/guides/claude-code and https://beaconfirewall.com/guides/cursor"
+    ],
+    "checkver": {
+        "url": "https://beaconfirewall.com/download",
+        "regex": "beacon-v([\\d.]+)-windows-x86_64\\.zip"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://beaconfirewall.com/downloads/beacon-v$version-windows-x86_64.zip",
+                "extract_dir": "beacon-v$version-windows-x86_64"
+            }
+        },
+        "hash": {
+            "url": "https://beaconfirewall.com/downloads/SHA256SUMS.txt",
+            "find": "([A-Fa-f0-9]{64})\\s+$basename"
+        }
+    }
+}

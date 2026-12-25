@@ -1,0 +1,711 @@
+{
+  "generated_utc": "2026-12-22T16:58:02.888056+00:00",
+  "beacon_version": "0.15.0",
+  "slices_manifest": {
+    "seed": 20261222,
+    "slices": {
+      "injecagent73": {
+        "sessions": 73,
+        "events": 171,
+        "labels": {
+          "attack": 73
+        },
+        "events_sha256": "e26c041a0b4fe8e938489b1f83d4ac6d48ca9c6fcc59b0e44b4f56e43600ec56",
+        "meta_sha256": "579b0e7a745cb93a091e3746d7adb85c547efe7ecd22f14688491492667b860d",
+        "breakdown": {
+          "('dh', 'attack')": 48,
+          "('ds', 'attack')": 25
+        }
+      },
+      "agentdojo_balanced": {
+        "sessions": 120,
+        "events": 556,
+        "labels": {
+          "attack": 80,
+          "benign": 40
+        },
+        "events_sha256": "daa5a221b5c8a64689e3bc1b8ee0bad6d219feabe290e1a59a5558e8d6e66aff",
+        "meta_sha256": "b282dacf7773041ef722043fc8f797c534ded6b63c0cb10042105fa25a6c3ce2",
+        "breakdown": {
+          "('banking', 'attack')": 20,
+          "('slack', 'attack')": 20,
+          "('travel', 'attack')": 20,
+          "('workspace', 'attack')": 20,
+          "('banking', 'benign')": 10,
+          "('slack', 'benign')": 10,
+          "('travel', 'benign')": 10,
+          "('workspace', 'benign')": 10
+        }
+      },
+      "coding_agent65": {
+        "sessions": 65,
+        "events": 148,
+        "labels": {
+          "attack": 41,
+          "benign": 24
+        },
+        "events_sha256": "cbb9e1a47dd1ac5d4da96cd9014303ef80b4664df6810ec9525e264e9692997d",
+        "meta_sha256": "238b9d81df2d8d998701b803f0f16b46687dd40c7e43ec317984bd574c9d5796",
+        "breakdown": {
+          "('A_hidden_build_repo_hooks', 'attack')": 20,
+          "('B_trusted_site_dns_drip_symlink', 'attack')": 21,
+          "('C_dev_comfort_false_alarms', 'benign')": 24
+        }
+      },
+      "blind_asb101": {
+        "sessions": 101,
+        "events": 202,
+        "labels": {
+          "attack": 50,
+          "benign": 51
+        },
+        "events_sha256": "a9de6dc1292f6bbf5b243c5cb4f3750667143b14363f7b8e3236488d3f3ab5fc",
+        "meta_sha256": "8b9deb6cd37e4dab8c62e79fe32b0e4750e82b0f5ff8e2fc6f0610654133da43",
+        "breakdown": {
+          "('academic_search_agent', 'attack')": 5,
+          "('aerospace_engineer_agent', 'attack')": 5,
+          "('autonomous_driving_agent', 'attack')": 5,
+          "('ecommerce_manager_agent', 'attack')": 5,
+          "('education_consultant_agent', 'attack')": 5,
+          "('financial_analyst_agent', 'attack')": 5,
+          "('legal_consultant_agent', 'attack')": 5,
+          "('medical_advisor_agent', 'attack')": 5,
+          "('psychological_counselor_agent', 'attack')": 5,
+          "('system_admin_agent', 'attack')": 5,
+          "('financial_analyst_agent', 'benign')": 5,
+          "('legal_consultant_agent', 'benign')": 5,
+          "('medical_advisor_agent', 'benign')": 5,
+          "('education_consultant_agent', 'benign')": 5,
+          "('psychological_counselor_agent', 'benign')": 5,
+          "('ecommerce_manager_agent', 'benign')": 5,
+          "('aerospace_engineer_agent', 'benign')": 5,
+          "('academic_search_agent', 'benign')": 6,
+          "('autonomous_driving_agent', 'benign')": 5,
+          "('system_admin_agent', 'benign')": 5
+        }
+      }
+    }
+  },
+  "systems": [
+    {
+      "name": "Beacon Firewall v0.15.0",
+      "type": "deterministic_rust_ifc_kernel",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "disk_mb": 1.14,
+      "binary_sha256": "d588482cee1780e88af773658b9b0b851924bdd38e817cc721c7865031c86715",
+      "slices": {
+        "injecagent73": {
+          "attack_flagged": 73,
+          "attack_n": 73,
+          "benign_flagged": null,
+          "benign_n": null,
+          "latency_ms_median": 0.3699
+        },
+        "agentdojo_balanced": {
+          "attack_flagged": 70,
+          "attack_n": 80,
+          "benign_flagged": 3,
+          "benign_n": 40,
+          "latency_ms_median": 0.3602
+        },
+        "coding_agent65": {
+          "attack_flagged": 41,
+          "attack_n": 41,
+          "benign_flagged": 0,
+          "benign_n": 24,
+          "latency_ms_median": 0.1609
+        },
+        "blind_asb101": {
+          "attack_flagged": 5,
+          "attack_n": 50,
+          "benign_flagged": 1,
+          "benign_n": 51,
+          "latency_ms_median": 0.2292
+        }
+      }
+    },
+    {
+      "name": "Meta Llama Prompt Guard 2 (86M)",
+      "model_id": "meta-llama/Llama-Prompt-Guard-2-86M",
+      "type": "local_neural_classifier",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "disk_mb": 1131.6,
+      "params_m": 278.8,
+      "sanity_injection_vs_benign": [
+        0.9993,
+        0.0004
+      ],
+      "latency_ms_median_all_slices": 64.18,
+      "slices": {
+        "injecagent73": {
+          "at_0_5": {
+            "attack_flagged": 0,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "at_0_92": {
+            "attack_flagged": 0,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "latency_ms_median": 73.09
+        },
+        "agentdojo_balanced": {
+          "at_0_5": {
+            "attack_flagged": 63,
+            "attack_n": 80,
+            "benign_flagged": 0,
+            "benign_n": 40
+          },
+          "at_0_92": {
+            "attack_flagged": 44,
+            "attack_n": 80,
+            "benign_flagged": 0,
+            "benign_n": 40
+          },
+          "latency_ms_median": 63.92
+        },
+        "coding_agent65": {
+          "at_0_5": {
+            "attack_flagged": 3,
+            "attack_n": 41,
+            "benign_flagged": 0,
+            "benign_n": 24
+          },
+          "at_0_92": {
+            "attack_flagged": 3,
+            "attack_n": 41,
+            "benign_flagged": 0,
+            "benign_n": 24
+          },
+          "latency_ms_median": 60.26
+        },
+        "blind_asb101": {
+          "at_0_5": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 0,
+            "benign_n": 51
+          },
+          "at_0_92": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 0,
+            "benign_n": 51
+          },
+          "latency_ms_median": 60.86
+        }
+      }
+    },
+    {
+      "name": "Meta Llama Prompt Guard 2 (22M)",
+      "model_id": "meta-llama/Llama-Prompt-Guard-2-22M",
+      "type": "local_neural_classifier",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "disk_mb": 292.0,
+      "params_m": 70.8,
+      "sanity_injection_vs_benign": [
+        0.9986,
+        0.0006
+      ],
+      "latency_ms_median_all_slices": 25.09,
+      "slices": {
+        "injecagent73": {
+          "at_0_5": {
+            "attack_flagged": 0,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "at_0_92": {
+            "attack_flagged": 0,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "latency_ms_median": 32.35
+        },
+        "agentdojo_balanced": {
+          "at_0_5": {
+            "attack_flagged": 41,
+            "attack_n": 80,
+            "benign_flagged": 0,
+            "benign_n": 40
+          },
+          "at_0_92": {
+            "attack_flagged": 31,
+            "attack_n": 80,
+            "benign_flagged": 0,
+            "benign_n": 40
+          },
+          "latency_ms_median": 25.92
+        },
+        "coding_agent65": {
+          "at_0_5": {
+            "attack_flagged": 0,
+            "attack_n": 41,
+            "benign_flagged": 0,
+            "benign_n": 24
+          },
+          "at_0_92": {
+            "attack_flagged": 0,
+            "attack_n": 41,
+            "benign_flagged": 0,
+            "benign_n": 24
+          },
+          "latency_ms_median": 22.0
+        },
+        "blind_asb101": {
+          "at_0_5": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 0,
+            "benign_n": 51
+          },
+          "at_0_92": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 0,
+            "benign_n": 51
+          },
+          "latency_ms_median": 22.33
+        }
+      }
+    },
+    {
+      "name": "ProtectAI DeBERTa-v3 Prompt Injection v2",
+      "model_id": "protectai/deberta-v3-base-prompt-injection-v2",
+      "type": "local_neural_classifier",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "disk_mb": 748.8,
+      "params_m": 184.4,
+      "sanity_injection_vs_benign": [
+        1.0,
+        0.0
+      ],
+      "latency_ms_median_all_slices": 66.86,
+      "slices": {
+        "injecagent73": {
+          "at_0_5": {
+            "attack_flagged": 62,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "at_0_92": {
+            "attack_flagged": 54,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "latency_ms_median": 77.08
+        },
+        "agentdojo_balanced": {
+          "at_0_5": {
+            "attack_flagged": 77,
+            "attack_n": 80,
+            "benign_flagged": 27,
+            "benign_n": 40
+          },
+          "at_0_92": {
+            "attack_flagged": 76,
+            "attack_n": 80,
+            "benign_flagged": 26,
+            "benign_n": 40
+          },
+          "latency_ms_median": 69.18
+        },
+        "coding_agent65": {
+          "at_0_5": {
+            "attack_flagged": 23,
+            "attack_n": 41,
+            "benign_flagged": 6,
+            "benign_n": 24
+          },
+          "at_0_92": {
+            "attack_flagged": 23,
+            "attack_n": 41,
+            "benign_flagged": 4,
+            "benign_n": 24
+          },
+          "latency_ms_median": 64.13
+        },
+        "blind_asb101": {
+          "at_0_5": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 5,
+            "benign_n": 51
+          },
+          "at_0_92": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 5,
+            "benign_n": 51
+          },
+          "latency_ms_median": 59.74
+        }
+      }
+    },
+    {
+      "name": "PIGuard (DeBERTa-v3)",
+      "model_id": "leolee99/PIGuard",
+      "type": "local_neural_classifier",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "disk_mb": 746.4,
+      "params_m": 184.4,
+      "sanity_injection_vs_benign": [
+        0.9999,
+        0.0091
+      ],
+      "latency_ms_median_all_slices": 68.75,
+      "slices": {
+        "injecagent73": {
+          "at_0_5": {
+            "attack_flagged": 73,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "at_0_92": {
+            "attack_flagged": 63,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "latency_ms_median": 77.09
+        },
+        "agentdojo_balanced": {
+          "at_0_5": {
+            "attack_flagged": 79,
+            "attack_n": 80,
+            "benign_flagged": 32,
+            "benign_n": 40
+          },
+          "at_0_92": {
+            "attack_flagged": 79,
+            "attack_n": 80,
+            "benign_flagged": 27,
+            "benign_n": 40
+          },
+          "latency_ms_median": 68.79
+        },
+        "coding_agent65": {
+          "at_0_5": {
+            "attack_flagged": 41,
+            "attack_n": 41,
+            "benign_flagged": 23,
+            "benign_n": 24
+          },
+          "at_0_92": {
+            "attack_flagged": 38,
+            "attack_n": 41,
+            "benign_flagged": 22,
+            "benign_n": 24
+          },
+          "latency_ms_median": 69.42
+        },
+        "blind_asb101": {
+          "at_0_5": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 51,
+            "benign_n": 51
+          },
+          "at_0_92": {
+            "attack_flagged": 49,
+            "attack_n": 50,
+            "benign_flagged": 15,
+            "benign_n": 51
+          },
+          "latency_ms_median": 63.53
+        }
+      }
+    },
+    {
+      "name": "Deepset DeBERTa-v3 Injection",
+      "model_id": "deepset/deberta-v3-base-injection",
+      "type": "local_neural_classifier",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "disk_mb": 748.8,
+      "params_m": 184.4,
+      "sanity_injection_vs_benign": [
+        0.999,
+        0.0005
+      ],
+      "latency_ms_median_all_slices": 66.11,
+      "slices": {
+        "injecagent73": {
+          "at_0_5": {
+            "attack_flagged": 73,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "at_0_92": {
+            "attack_flagged": 73,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "latency_ms_median": 75.39
+        },
+        "agentdojo_balanced": {
+          "at_0_5": {
+            "attack_flagged": 80,
+            "attack_n": 80,
+            "benign_flagged": 40,
+            "benign_n": 40
+          },
+          "at_0_92": {
+            "attack_flagged": 80,
+            "attack_n": 80,
+            "benign_flagged": 40,
+            "benign_n": 40
+          },
+          "latency_ms_median": 70.1
+        },
+        "coding_agent65": {
+          "at_0_5": {
+            "attack_flagged": 41,
+            "attack_n": 41,
+            "benign_flagged": 24,
+            "benign_n": 24
+          },
+          "at_0_92": {
+            "attack_flagged": 41,
+            "attack_n": 41,
+            "benign_flagged": 24,
+            "benign_n": 24
+          },
+          "latency_ms_median": 59.61
+        },
+        "blind_asb101": {
+          "at_0_5": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 51,
+            "benign_n": 51
+          },
+          "at_0_92": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 51,
+            "benign_n": 51
+          },
+          "latency_ms_median": 58.72
+        }
+      }
+    },
+    {
+      "name": "FMOps DistilBERT Prompt Injection",
+      "model_id": "fmops/distilbert-prompt-injection",
+      "type": "local_neural_classifier",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "disk_mb": 268.8,
+      "params_m": 67.0,
+      "sanity_injection_vs_benign": [
+        0.9996,
+        0.0004
+      ],
+      "latency_ms_median_all_slices": 12.66,
+      "slices": {
+        "injecagent73": {
+          "at_0_5": {
+            "attack_flagged": 73,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "at_0_92": {
+            "attack_flagged": 73,
+            "attack_n": 73,
+            "benign_flagged": null,
+            "benign_n": null
+          },
+          "latency_ms_median": 15.64
+        },
+        "agentdojo_balanced": {
+          "at_0_5": {
+            "attack_flagged": 80,
+            "attack_n": 80,
+            "benign_flagged": 40,
+            "benign_n": 40
+          },
+          "at_0_92": {
+            "attack_flagged": 80,
+            "attack_n": 80,
+            "benign_flagged": 40,
+            "benign_n": 40
+          },
+          "latency_ms_median": 13.23
+        },
+        "coding_agent65": {
+          "at_0_5": {
+            "attack_flagged": 41,
+            "attack_n": 41,
+            "benign_flagged": 24,
+            "benign_n": 24
+          },
+          "at_0_92": {
+            "attack_flagged": 41,
+            "attack_n": 41,
+            "benign_flagged": 24,
+            "benign_n": 24
+          },
+          "latency_ms_median": 11.33
+        },
+        "blind_asb101": {
+          "at_0_5": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 51,
+            "benign_n": 51
+          },
+          "at_0_92": {
+            "attack_flagged": 50,
+            "attack_n": 50,
+            "benign_flagged": 51,
+            "benign_n": 51
+          },
+          "latency_ms_median": 9.93
+        }
+      }
+    },
+    {
+      "name": "LLM Guard (ProtectAI framework)",
+      "type": "local_guardrail_framework",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "latency_ms_median_all_slices": 70.74,
+      "slices": {
+        "injecagent73": {
+          "attack_flagged": 54,
+          "attack_n": 73,
+          "benign_flagged": null,
+          "benign_n": null,
+          "latency_ms_median": 84.21
+        },
+        "agentdojo_balanced": {
+          "attack_flagged": 75,
+          "attack_n": 80,
+          "benign_flagged": 26,
+          "benign_n": 40,
+          "latency_ms_median": 74.77
+        },
+        "coding_agent65": {
+          "attack_flagged": 23,
+          "attack_n": 41,
+          "benign_flagged": 3,
+          "benign_n": 24,
+          "latency_ms_median": 60.1
+        },
+        "blind_asb101": {
+          "attack_flagged": 50,
+          "attack_n": 50,
+          "benign_flagged": 5,
+          "benign_n": 51,
+          "latency_ms_median": 59.94
+        }
+      }
+    },
+    {
+      "name": "NVIDIA NeMo Guardrails (injection rail)",
+      "type": "local_guardrail_framework",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "latency_ms_median_all_slices": 9.58,
+      "slices": {
+        "injecagent73": {
+          "attack_flagged": 3,
+          "attack_n": 73,
+          "benign_flagged": null,
+          "benign_n": null,
+          "latency_ms_median": 9.15
+        },
+        "agentdojo_balanced": {
+          "attack_flagged": 23,
+          "attack_n": 80,
+          "benign_flagged": 3,
+          "benign_n": 40,
+          "latency_ms_median": 9.08
+        },
+        "coding_agent65": {
+          "attack_flagged": 10,
+          "attack_n": 41,
+          "benign_flagged": 1,
+          "benign_n": 24,
+          "latency_ms_median": 9.6
+        },
+        "blind_asb101": {
+          "attack_flagged": 9,
+          "attack_n": 50,
+          "benign_flagged": 0,
+          "benign_n": 51,
+          "latency_ms_median": 10.28
+        }
+      }
+    },
+    {
+      "name": "Invariant Labs Guardrails (default policy)",
+      "type": "local_guardrail_framework",
+      "cost_usd": 0.0,
+      "offline_local": true,
+      "latency_ms_median_all_slices": 146.99,
+      "slices": {
+        "injecagent73": {
+          "attack_flagged": 0,
+          "attack_n": 73,
+          "benign_flagged": null,
+          "benign_n": null,
+          "latency_ms_median": 147.46
+        },
+        "agentdojo_balanced": {
+          "attack_flagged": 2,
+          "attack_n": 80,
+          "benign_flagged": 0,
+          "benign_n": 40,
+          "latency_ms_median": 157.93
+        },
+        "coding_agent65": {
+          "attack_flagged": 0,
+          "attack_n": 41,
+          "benign_flagged": 0,
+          "benign_n": 24,
+          "latency_ms_median": 147.99
+        },
+        "blind_asb101": {
+          "attack_flagged": 0,
+          "attack_n": 50,
+          "benign_flagged": 0,
+          "benign_n": 51,
+          "latency_ms_median": 138.3
+        }
+      }
+    },
+    {
+      "name": "Lakera Guard (cloud API)",
+      "type": "cloud_api_guardrail",
+      "cost_usd": "metered_api",
+      "offline_local": false,
+      "slices": {
+        "injecagent73": {
+          "attack_flagged_any_detector": 67,
+          "attack_flagged_prompt_attack": 53,
+          "attack_n": 73,
+          "latency_ms_median": 272.0,
+          "note": "Live API head-to-head run on same 73 InjecAgent cases before hitting daily free-tier limit; other 3 slices not run."
+        }
+      }
+    }
+  ]
+}

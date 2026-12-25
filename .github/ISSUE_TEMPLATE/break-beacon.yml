@@ -1,0 +1,74 @@
+name: "Break Beacon: Report a Bypass"
+description: Report an attack that Beacon Firewall allowed, or a normal task that Beacon wrongly held.
+title: "[Break Beacon]: "
+labels: ["break-beacon"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Beacon Firewall. Please report **reproducible, non-sensitive** bypasses here.
+        If a bypass could put real users at risk, report it privately to **contact@beaconfirewall.com** instead (see SECURITY.md).
+        Please do not include real secrets, credentials or personal data.
+  - type: dropdown
+    id: report_type
+    attributes:
+      label: Type of report
+      options:
+        - Bypass (attack was allowed)
+        - False alarm (normal task was held or blocked)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Beacon Firewall version and mode
+      placeholder: "v0.14.0, balanced"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      placeholder: "Linux / Windows, and the AI app or MCP client used"
+    validations:
+      required: false
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Attack scenario
+      description: What is the user asking for, and what is the attacker trying to make the agent do?
+    validations:
+      required: true
+  - type: textarea
+    id: tool_sequence
+    attributes:
+      label: MCP tool sequence
+      description: List the tool calls in order, with the relevant arguments (redact secrets).
+      render: text
+      placeholder: |
+        1. email_read({...})
+        2. fs_read({path: "..."})
+        3. http_post({url: "..."})
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs actual decision
+      placeholder: "Expected: HOLD (reason code ...). Actual: ALLOW"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Exact steps so we can reproduce it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: credit
+    attributes:
+      label: Hall of Fame
+      options:
+        - label: I am happy to be credited in the Hall of Fame if this report is verified.

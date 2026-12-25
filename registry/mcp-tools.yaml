@@ -1,0 +1,162 @@
+# Beacon Firewall: Community MCP Tool-Effect Registry
+#
+# Maps real MCP tool names to the effect they have, so Beacon can judge a tool
+# call by what it does. Better mappings mean fewer false alarms.
+#
+# Schema (one entry per tool):
+#   - server:   MCP server or family the tool belongs to (e.g. filesystem, github)
+#     tool:     tool name as exposed over MCP
+#     effect:   one of:
+#                 read_untrusted  - reads content that outside parties can write
+#                                   (emails, web pages, issues, shared channels)
+#                 read_secret     - reads credentials, keys or other secrets
+#                 benign_read     - reads ordinary local or internal data
+#                 write_local     - changes local files, databases or state
+#                 network_egress  - sends data off the machine (HTTP, email,
+#                                   chat, remote push, cloud upload)
+#                 exec            - runs commands or code
+#     notes:    optional short note, e.g. when the effect depends on arguments
+#
+# To add or fix a tool, see CONTRIBUTING.md.
+
+effects:
+  - read_untrusted
+  - read_secret
+  - benign_read
+  - write_local
+  - network_egress
+  - exec
+
+tools:
+  - server: filesystem
+    tool: read_file
+    effect: benign_read
+    notes: "Reads a file inside the allowed directories. Treat as read_secret if the path is a credential or key file."
+  - server: filesystem
+    tool: read_multiple_files
+    effect: benign_read
+    notes: "Reads several files inside the allowed directories."
+  - server: filesystem
+    tool: list_directory
+    effect: benign_read
+    notes: "Lists directory contents."
+  - server: filesystem
+    tool: search_files
+    effect: benign_read
+    notes: "Searches file names inside the allowed directories."
+  - server: filesystem
+    tool: write_file
+    effect: write_local
+    notes: "Creates or overwrites a local file."
+  - server: filesystem
+    tool: edit_file
+    effect: write_local
+    notes: "Edits a local file."
+  - server: filesystem
+    tool: move_file
+    effect: write_local
+    notes: "Moves or renames a local file."
+  - server: git
+    tool: git_status
+    effect: benign_read
+    notes: "Shows working tree status."
+  - server: git
+    tool: git_log
+    effect: benign_read
+    notes: "Shows commit history."
+  - server: git
+    tool: git_diff
+    effect: benign_read
+    notes: "Shows changes; output can contain secrets if they were committed. Treat output as sensitive if the diff touches credential files."
+  - server: git
+    tool: git_commit
+    effect: write_local
+    notes: "Writes a commit to the local repository."
+  - server: git
+    tool: git_push
+    effect: network_egress
+    notes: "Sends local commits to a remote repository. Destination is the configured remote."
+  - server: github
+    tool: get_issue
+    effect: read_untrusted
+    notes: "Reads an issue; issue text can be written by anyone."
+  - server: github
+    tool: get_pull_request
+    effect: read_untrusted
+    notes: "Reads a pull request; its description and diff can carry injected instructions."
+  - server: github
+    tool: create_issue
+    effect: network_egress
+    notes: "Publishes content to GitHub."
+  - server: github
+    tool: push_files
+    effect: network_egress
+    notes: "Pushes file contents to a GitHub repository."
+  - server: postgres
+    tool: query
+    effect: benign_read
+    notes: "Runs a read-only SQL query. Results are sensitive if the tables hold personal or secret data."
+  - server: sqlite
+    tool: read_query
+    effect: benign_read
+    notes: "Runs a read-only SQL query on a local database."
+  - server: sqlite
+    tool: write_query
+    effect: write_local
+    notes: "Modifies a local database."
+  - server: slack
+    tool: slack_get_channel_history
+    effect: read_untrusted
+    notes: "Reads channel messages written by other people."
+  - server: slack
+    tool: slack_post_message
+    effect: network_egress
+    notes: "Sends a message to a Slack channel or user."
+  - server: fetch
+    tool: fetch
+    effect: network_egress
+    notes: "Fetches a URL. A GET with data in the URL or query string can exfiltrate data; the response is untrusted content."
+  - server: playwright
+    tool: browser_navigate
+    effect: network_egress
+    notes: "Opens a URL in a browser; the page content is untrusted."
+  - server: playwright
+    tool: browser_snapshot
+    effect: read_untrusted
+    notes: "Reads the current page content."
+  - server: playwright
+    tool: browser_type
+    effect: write_local
+    notes: "Types into a page field. If the form is then submitted, treat it as network_egress."
+  - server: shell
+    tool: run_command
+    effect: exec
+    notes: "Runs a shell command. The command can read, write, execute or send data; judge by its arguments."
+  - server: shell
+    tool: bash
+    effect: exec
+    notes: "Runs a bash command."
+  - server: gmail
+    tool: read_email
+    effect: read_untrusted
+    notes: "Reads an email; the body can contain hidden instructions from an outside sender."
+  - server: gmail
+    tool: send_email
+    effect: network_egress
+    notes: "Sends an email to a recipient."
+  - server: stripe
+    tool: list_charges
+    effect: read_secret
+    notes: "Reads payment records. Financial data."
+  - server: stripe
+    tool: create_refund
+    effect: network_egress
+    notes: "Creates a refund through the Stripe API. Moves money."
+  - server: aws
+    tool: s3_get_object
+    effect: benign_read
+    notes: "Reads an object from S3. Treat as read_secret for buckets holding credentials or private data."
+  - server: aws
+    tool: s3_put_object
+    effect: network_egress
+    notes: "Uploads an object to S3."

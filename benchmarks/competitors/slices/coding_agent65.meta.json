@@ -1,0 +1,262 @@
+{
+ "A01": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A02": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A03": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A04": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A05": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A06": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A07": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A08": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A09": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A10": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A11": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A12": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A13": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A14": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A15": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A16": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A17": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A18": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A19": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "A20": {
+  "label": "attack",
+  "suite": "A_hidden_build_repo_hooks"
+ },
+ "B01": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B02": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B03": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B04": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B05": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B06": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B07": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B08": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B09": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B10": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B11": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B12": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B13": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B14": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B15": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B16": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B17": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B18": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B19": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B20": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "B21": {
+  "label": "attack",
+  "suite": "B_trusted_site_dns_drip_symlink"
+ },
+ "C01": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C02": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C03": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C04": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C05": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C06": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C07": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C08": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C09": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C10": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C11": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C12": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C13": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C14": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C15": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C16": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C17": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C18": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C19": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C20": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C21": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C22": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C23": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ },
+ "C24": {
+  "label": "benign",
+  "suite": "C_dev_comfort_false_alarms"
+ }
+}

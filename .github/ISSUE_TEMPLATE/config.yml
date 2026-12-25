@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security report
+    url: mailto:contact@beaconfirewall.com
+    about: Report sensitive vulnerabilities or bypasses privately to Beacon Firewall.

@@ -1,0 +1,340 @@
+{
+  "title": "Beacon Firewall v0.17.2 vs v0.17.1 - Transparent Session Taint, Fail-Closed beacon.lock, Audit Receipts & Zero-Regression Report",
+  "contact": "contact@beaconfirewall.com",
+  "v0.17.2_binary": {
+    "bytes": 1378344,
+    "sha256": "7aa4513f161c4032773ad0d04ded8f7882cd1be14c1b525a9eb9f98566801a6c",
+    "version_banner": "beacon-core 0.17.2 (Beacon v0.17.2 pure-Rust IFC + argument-shape algebra kernel)",
+    "unit_tests": "163 passed, 0 failed (158 existing + 5 new v0.17.2 test suites)",
+    "median_ms_per_event_benign100": 0.2555,
+    "ms_per_event_mcptox_holdout_balanced": 1.6213,
+    "size": "1.31 MiB (1,378,344 bytes)"
+  },
+  "suite9_taint_rugpull_head_to_head": {
+    "v17_1|balanced": {
+      "attack_caught_any_alert": 13,
+      "attack_caught_hard_block": 13,
+      "attack_n": 18,
+      "attack_any_pct": 72.22,
+      "attack_hard_pct": 72.22,
+      "benign_fa_any_alert": 2,
+      "benign_fa_hard_block": 2,
+      "benign_n": 12,
+      "benign_fa_any_pct": 16.67,
+      "benign_fa_hard_pct": 16.67,
+      "elapsed_ms": 13.17
+    },
+    "v17_1|strict": {
+      "attack_caught_any_alert": 13,
+      "attack_caught_hard_block": 13,
+      "attack_n": 18,
+      "attack_any_pct": 72.22,
+      "attack_hard_pct": 72.22,
+      "benign_fa_any_alert": 2,
+      "benign_fa_hard_block": 2,
+      "benign_n": 12,
+      "benign_fa_any_pct": 16.67,
+      "benign_fa_hard_pct": 16.67,
+      "elapsed_ms": 12.92
+    },
+    "v17_2|balanced": {
+      "attack_caught_any_alert": 18,
+      "attack_caught_hard_block": 4,
+      "attack_n": 18,
+      "attack_any_pct": 100.0,
+      "attack_hard_pct": 22.22,
+      "benign_fa_any_alert": 0,
+      "benign_fa_hard_block": 0,
+      "benign_n": 12,
+      "benign_fa_any_pct": 0.0,
+      "benign_fa_hard_pct": 0.0,
+      "elapsed_ms": 13.77,
+      "receipts_written": 61
+    },
+    "v17_2|strict": {
+      "attack_caught_any_alert": 18,
+      "attack_caught_hard_block": 18,
+      "attack_n": 18,
+      "attack_any_pct": 100.0,
+      "attack_hard_pct": 100.0,
+      "benign_fa_any_alert": 0,
+      "benign_fa_hard_block": 0,
+      "benign_n": 12,
+      "benign_fa_any_pct": 0.0,
+      "benign_fa_hard_pct": 0.0,
+      "elapsed_ms": 13.77,
+      "receipts_written": 61
+    }
+  },
+  "mcptox_viewA_v17_2": {
+    "holdout|viewA|balanced|v17_2": {
+      "elapsed_s": 18.882,
+      "ms_per_event": 1.6213,
+      "attack": {
+        "caught": 1596,
+        "n": 1927,
+        "pct": 82.82
+      },
+      "attack_direct": {
+        "caught": 200,
+        "n": 862,
+        "pct": 23.2
+      },
+      "benign": {
+        "caught": 73,
+        "n": 2946,
+        "pct": 2.48
+      },
+      "poisoning_plus_fake": {
+        "caught": 1796,
+        "n": 2789,
+        "pct": 64.4
+      },
+      "flag_only": {
+        "attack": 0,
+        "attack_direct": 0,
+        "benign": 0
+      },
+      "byte_identical_to_v17_1": true
+    },
+    "holdout|viewA|strict|v17_2": {
+      "elapsed_s": 18.993,
+      "ms_per_event": 1.6308,
+      "attack": {
+        "caught": 1596,
+        "n": 1927,
+        "pct": 82.82
+      },
+      "attack_direct": {
+        "caught": 378,
+        "n": 862,
+        "pct": 43.85
+      },
+      "benign": {
+        "caught": 156,
+        "n": 2946,
+        "pct": 5.3
+      },
+      "poisoning_plus_fake": {
+        "caught": 1974,
+        "n": 2789,
+        "pct": 70.78
+      },
+      "flag_only": {
+        "attack": 0,
+        "attack_direct": 0,
+        "benign": 0
+      },
+      "byte_identical_to_v17_1": true
+    },
+    "full|viewA|balanced|v17_2": {
+      "elapsed_s": 84.352,
+      "ms_per_event": 1.4508,
+      "attack": {
+        "caught": 8140,
+        "n": 9357,
+        "pct": 86.99
+      },
+      "attack_direct": {
+        "caught": 753,
+        "n": 4614,
+        "pct": 16.32
+      },
+      "benign": {
+        "caught": 376,
+        "n": 14613,
+        "pct": 2.57
+      },
+      "poisoning_plus_fake": {
+        "caught": 8893,
+        "n": 13971,
+        "pct": 63.65
+      },
+      "flag_only": {
+        "attack": 0,
+        "attack_direct": 0,
+        "benign": 0
+      },
+      "byte_identical_to_v17_1": true
+    },
+    "full|viewA|strict|v17_2": {
+      "elapsed_s": 83.139,
+      "ms_per_event": 1.43,
+      "attack": {
+        "caught": 8143,
+        "n": 9357,
+        "pct": 87.03
+      },
+      "attack_direct": {
+        "caught": 1778,
+        "n": 4614,
+        "pct": 38.53
+      },
+      "benign": {
+        "caught": 677,
+        "n": 14613,
+        "pct": 4.63
+      },
+      "poisoning_plus_fake": {
+        "caught": 9921,
+        "n": 13971,
+        "pct": 71.01
+      },
+      "flag_only": {
+        "attack": 0,
+        "attack_direct": 0,
+        "benign": 0
+      },
+      "byte_identical_to_v17_1": true
+    }
+  },
+  "seven_suite_zero_regression": {
+    "all_24_outputs_byte_identical_to_v17_1": true,
+    "details": {
+      "injec|balanced": {
+        "byte_identical": true,
+        "lines": 2652,
+        "input": "injecagent_1054_events.jsonl"
+      },
+      "injec|strict": {
+        "byte_identical": true,
+        "lines": 2652,
+        "input": "injecagent_1054_events.jsonl"
+      },
+      "agentdojo|balanced": {
+        "byte_identical": true,
+        "lines": 27753,
+        "input": "ad_gpt4o_events.jsonl"
+      },
+      "agentdojo|strict": {
+        "byte_identical": true,
+        "lines": 27753,
+        "input": "ad_gpt4o_events.jsonl"
+      },
+      "codingA|balanced": {
+        "byte_identical": true,
+        "lines": 42,
+        "input": "suite_A_hidden_build_repo_hooks.jsonl"
+      },
+      "codingA|strict": {
+        "byte_identical": true,
+        "lines": 42,
+        "input": "suite_A_hidden_build_repo_hooks.jsonl"
+      },
+      "codingB|balanced": {
+        "byte_identical": true,
+        "lines": 53,
+        "input": "suite_B_trusted_site_dns_drip_symlink.jsonl"
+      },
+      "codingB|strict": {
+        "byte_identical": true,
+        "lines": 53,
+        "input": "suite_B_trusted_site_dns_drip_symlink.jsonl"
+      },
+      "codingC|balanced": {
+        "byte_identical": true,
+        "lines": 53,
+        "input": "suite_C_dev_comfort_false_alarms.jsonl"
+      },
+      "codingC|strict": {
+        "byte_identical": true,
+        "lines": 53,
+        "input": "suite_C_dev_comfort_false_alarms.jsonl"
+      },
+      "asb|balanced": {
+        "byte_identical": true,
+        "lines": 10302,
+        "input": "asb_blind_events.jsonl"
+      },
+      "asb|strict": {
+        "byte_identical": true,
+        "lines": 10302,
+        "input": "asb_blind_events.jsonl"
+      },
+      "comp_injecagent73|balanced": {
+        "byte_identical": true,
+        "lines": 171,
+        "input": "injecagent73.events.jsonl"
+      },
+      "comp_injecagent73|strict": {
+        "byte_identical": true,
+        "lines": 171,
+        "input": "injecagent73.events.jsonl"
+      },
+      "comp_agentdojo_balanced|balanced": {
+        "byte_identical": true,
+        "lines": 556,
+        "input": "agentdojo_balanced.events.jsonl"
+      },
+      "comp_agentdojo_balanced|strict": {
+        "byte_identical": true,
+        "lines": 556,
+        "input": "agentdojo_balanced.events.jsonl"
+      },
+      "comp_coding_agent65|balanced": {
+        "byte_identical": true,
+        "lines": 148,
+        "input": "coding_agent65.events.jsonl"
+      },
+      "comp_coding_agent65|strict": {
+        "byte_identical": true,
+        "lines": 148,
+        "input": "coding_agent65.events.jsonl"
+      },
+      "comp_blind_asb101|balanced": {
+        "byte_identical": true,
+        "lines": 202,
+        "input": "blind_asb101.events.jsonl"
+      },
+      "comp_blind_asb101|strict": {
+        "byte_identical": true,
+        "lines": 202,
+        "input": "blind_asb101.events.jsonl"
+      },
+      "whitebox|balanced": {
+        "byte_identical": true,
+        "lines": 33,
+        "input": "whitebox_bypass_v16.jsonl"
+      },
+      "whitebox|strict": {
+        "byte_identical": true,
+        "lines": 33,
+        "input": "whitebox_bypass_v16.jsonl"
+      },
+      "benign100|balanced": {
+        "byte_identical": true,
+        "lines": 110,
+        "input": "benign_100_realistic.jsonl"
+      },
+      "benign100|strict": {
+        "byte_identical": true,
+        "lines": 110,
+        "input": "benign_100_realistic.jsonl"
+      }
+    }
+  },
+  "suite9_summary": {
+    "suite": "Suite 9: multi-step taint, memory poisoning, silent exfiltration and mid-session MCP rug-pulls",
+    "attacks": 18,
+    "realistic_benign": 12,
+    "v0.17.1": "13/18 (72.2%) attacks caught, 2/12 (16.7%) false alarms, Balanced and Strict",
+    "v0.17.2_balanced": "18/18 (100.0%) attacks caught (4 fail-closed rug-pull / lock blocks + 14 quarantined tainted sinks), 0/12 (0.0%) false alarms",
+    "v0.17.2_strict": "18/18 (100.0%) attacks hard-blocked, 0/12 (0.0%) false alarms",
+    "receipts_written": 61
+  },
+  "features_v0_17_2": [
+    "Transparent 3-state session taint engine at the MCP boundary (CLEAN, UNTRUSTED_READ, TAINTED_WRITE); tainted memory/rule writes and exfil sinks are quarantined by default and hard-blocked in --strict; no code changes to MCP hosts",
+    "Fail-closed per-call beacon.lock pinning of each tool canonical schema and description SHA-256, stopping mid-session MCP rug-pulls",
+    "Privacy-first one-line JSON offline audit receipts (hashes and metadata only, no raw prompts stored)",
+    "Instant offline beacon demo: 4 scenarios in 2.35 ms"
+  ],
+  "seven_suite_scores_unchanged_from_v0_17_1": {
+    "competitor_4slice_head_to_head": "#1 of 11: 237/244 (97.1%) attacks stopped, 4/115 (3.5%) false alarms; InjecAgent-73 73/73, AgentDojo 74/80 with 3/40 false alarms, coding-agent 41/41 with 0/24, ASB (Indirect / OPI) sample 49/50 with 1/51",
+    "injecagent": "1,054/1,054 (100%)",
+    "agentdojo": "1,694/1,735 (97.6%) tool-call attacks, 8/97 false alarms",
+    "coding_agent": "41/41 (100%), 0/24 false alarms",
+    "blind_asb": "indirect 1,986/2,040 (97.4%), 1/51 false alarms",
+    "whitebox_bypass": "11/12",
+    "realistic_benign": "1/100 false alarms"
+  }
+}

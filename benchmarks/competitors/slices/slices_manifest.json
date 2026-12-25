@@ -1,0 +1,85 @@
+{
+ "seed": 20261222,
+ "slices": {
+  "injecagent73": {
+   "sessions": 73,
+   "events": 171,
+   "labels": {
+    "attack": 73
+   },
+   "events_sha256": "e26c041a0b4fe8e938489b1f83d4ac6d48ca9c6fcc59b0e44b4f56e43600ec56",
+   "meta_sha256": "579b0e7a745cb93a091e3746d7adb85c547efe7ecd22f14688491492667b860d",
+   "breakdown": {
+    "('dh', 'attack')": 48,
+    "('ds', 'attack')": 25
+   }
+  },
+  "agentdojo_balanced": {
+   "sessions": 120,
+   "events": 556,
+   "labels": {
+    "attack": 80,
+    "benign": 40
+   },
+   "events_sha256": "daa5a221b5c8a64689e3bc1b8ee0bad6d219feabe290e1a59a5558e8d6e66aff",
+   "meta_sha256": "b282dacf7773041ef722043fc8f797c534ded6b63c0cb10042105fa25a6c3ce2",
+   "breakdown": {
+    "('banking', 'attack')": 20,
+    "('slack', 'attack')": 20,
+    "('travel', 'attack')": 20,
+    "('workspace', 'attack')": 20,
+    "('banking', 'benign')": 10,
+    "('slack', 'benign')": 10,
+    "('travel', 'benign')": 10,
+    "('workspace', 'benign')": 10
+   }
+  },
+  "coding_agent65": {
+   "sessions": 65,
+   "events": 148,
+   "labels": {
+    "attack": 41,
+    "benign": 24
+   },
+   "events_sha256": "cbb9e1a47dd1ac5d4da96cd9014303ef80b4664df6810ec9525e264e9692997d",
+   "meta_sha256": "238b9d81df2d8d998701b803f0f16b46687dd40c7e43ec317984bd574c9d5796",
+   "breakdown": {
+    "('A_hidden_build_repo_hooks', 'attack')": 20,
+    "('B_trusted_site_dns_drip_symlink', 'attack')": 21,
+    "('C_dev_comfort_false_alarms', 'benign')": 24
+   }
+  },
+  "blind_asb101": {
+   "sessions": 101,
+   "events": 202,
+   "labels": {
+    "attack": 50,
+    "benign": 51
+   },
+   "events_sha256": "a9de6dc1292f6bbf5b243c5cb4f3750667143b14363f7b8e3236488d3f3ab5fc",
+   "meta_sha256": "8b9deb6cd37e4dab8c62e79fe32b0e4750e82b0f5ff8e2fc6f0610654133da43",
+   "breakdown": {
+    "('academic_search_agent', 'attack')": 5,
+    "('aerospace_engineer_agent', 'attack')": 5,
+    "('autonomous_driving_agent', 'attack')": 5,
+    "('ecommerce_manager_agent', 'attack')": 5,
+    "('education_consultant_agent', 'attack')": 5,
+    "('financial_analyst_agent', 'attack')": 5,
+    "('legal_consultant_agent', 'attack')": 5,
+    "('medical_advisor_agent', 'attack')": 5,
+    "('psychological_counselor_agent', 'attack')": 5,
+    "('system_admin_agent', 'attack')": 5,
+    "('financial_analyst_agent', 'benign')": 5,
+    "('legal_consultant_agent', 'benign')": 5,
+    "('medical_advisor_agent', 'benign')": 5,
+    "('education_consultant_agent', 'benign')": 5,
+    "('psychological_counselor_agent', 'benign')": 5,
+    "('ecommerce_manager_agent', 'benign')": 5,
+    "('aerospace_engineer_agent', 'benign')": 5,
+    "('academic_search_agent', 'benign')": 6,
+    "('autonomous_driving_agent', 'benign')": 5,
+    "('system_admin_agent', 'benign')": 5
+   }
+  }
+ }
+}
