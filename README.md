@@ -35,7 +35,7 @@
 
 <p align="center">100% offline. Nothing leaves your machine.</p>
 
-<p align="center">Under 2MB. One self-contained binary.</p>
+<p align="center">Self-contained native binaries. No extra runtime downloads.</p>
 
 <p align="center">Free for individuals.</p>
 
@@ -51,7 +51,7 @@
   <img src="https://img.shields.io/badge/Cost%20per%20check-%240-111111?style=for-the-badge" alt="$0 Cost" />
   <img src="https://img.shields.io/badge/InjecAgent-1%2C054%2F1%2C054-FF4D00?style=for-the-badge" alt="InjecAgent 1,054/1,054" />
   <img src="https://img.shields.io/badge/AgentDojo%20v1.2.2-0%2F949%20attacks%20through-FF4D00?style=for-the-badge" alt="AgentDojo v1.2.2 0/949 attacks through" />
-  <img src="https://img.shields.io/badge/Size-1.91%20MiB-0D0D0D?style=for-the-badge" alt="1.91 MiB" />
+  <img src="https://img.shields.io/badge/Kill%20Switch-v0.19.0-0D0D0D?style=for-the-badge" alt="AI Kill Switch v0.19.0" />
 </p>
 
 <p align="center">
@@ -60,6 +60,8 @@
 
 <p align="center">
   <a href="https://beaconfirewall.com"><b>Website</b></a> •
+  <a href="#beacon-ai-kill-switch-v0190"><b>AI Kill Switch</b></a> •
+  <a href="#beacon-ai-kill-switch-v0190"><b>AI Kill Switch</b></a> •
   <a href="#live-demo"><b>Live Demo</b></a> •
   <a href="#agentdojo-v122-live-benchmark-self-tested"><b>Benchmarks</b></a> •
   <a href="#architecture"><b>Architecture</b></a> •
@@ -85,6 +87,71 @@
 
 ---
 
+
+## Beacon AI Kill Switch (v0.19.0)
+
+<p align="center">
+  <img src="assets/brian-killswitch-launch.jpg" alt="Brian hitting the Beacon AI Kill Switch" width="420" />
+</p>
+
+**AI gone rogue? Hit the kill switch.**
+
+100% free. 100% offline. One emergency stop for AI on your computer.
+
+**[Download Beacon v0.19.0](https://github.com/thefrostdev/beacon/releases/tag/v0.19.0)**. The Linux x86_64, Linux ARM64 and Windows x86_64 downloads include both `beacon-app` (kill switch and desktop controls) and `beacon-core` (command-line firewall).
+
+### Two modes
+
+- **AI-Off:** stops AI models, agent processes, MCP tools and local AI ports.
+- **Total Lockdown:** cuts the computer off from the network, keeping local loopback access available, and blocks fake keyboard and mouse input.
+
+### Catches disguised AI
+
+- Detects renamed processes holding GGUF or Safetensors models, Python and Node automation scripts, and browser remote debugging ports such as `9222`.
+- A **100 ms anti-respawn watchdog** keeps stopping AI processes that try to restart. In local stress testing, a storm of 50 respawning processes was wiped out in **360 ms**.
+
+### Anti-tamper locks
+
+- On Linux and macOS, PIN and kill-state files use `0600` permissions inside a `0700` folder, owned by root when Beacon runs with elevated privileges.
+- On Windows, `icacls` restricts these files to SYSTEM and Administrators, and the optional Beacon service uses locked SDDL permissions so standard users cannot stop, pause or delete it.
+- Unlock with your PIN at an interactive prompt, or with the one-time recovery code (`BEACON-XXXX-XXXX-XXXX`). The recovery code is invalidated as soon as it is used.
+
+### Windows boot-time and persistent WFP lock and Brian Desktop Tray (Early Preview)
+
+- **Windows Filtering Platform (WFP):** Total Lockdown installs boot-time and persistent firewall rules so the network lock survives reboots. If WFP is unavailable, Beacon falls back to Windows Firewall rules through `netsh`.
+- **Brian Desktop Tray:** run `beacon-app tray` on Windows to put Brian in your system tray. Add the optional always-on-top corner panic button with `beacon-app tray --widget`.
+- **Global hotkey:** while the tray app is running, press **Ctrl+Alt+Shift+K** to trigger Total Lockdown.
+
+### Get started
+
+On Windows, run these commands as Administrator and use `beacon-app.exe`. On Linux, use `sudo` in front of the commands for full system protection.
+
+```bash
+# 1. Set your PIN and save the one-time recovery code somewhere safe offline
+beacon-app kill-pin set
+
+# 2. Preview what Total Lockdown would do, without changing anything
+beacon-app kill --mode lockdown --dry-run
+
+# 3. Stop AI, or cut off the network too
+beacon-app kill --mode ai_off
+beacon-app kill --mode lockdown
+
+# Check status
+beacon-app kill-status
+
+# Unlock with your PIN or recovery code
+beacon-app unkill
+
+# Windows: start Brian in the system tray with the corner panic button
+beacon-app tray --widget
+```
+
+**Emergency network recovery:** `beacon-app kill-recover-net` cleans up all Beacon network rules in one command, leaving other firewall rules untouched. Use `beacon-app unkill` to fully unlock Beacon and restore normal operation.
+
+> **Early Preview:** Windows WFP boot-time lockdown and the Brian tray UI are early preview features and have not yet been verified on a live Windows machine. Test them before relying on them. **Auto-kill is OFF by default.** If you need to restore networking, run `beacon-app kill-recover-net`. As with any local security tool, Administrator or root access can still override Beacon.
+
+---
 
 ## GPT-4o got tricked 265 times. With Beacon Firewall: zero.
 
@@ -369,6 +436,14 @@ Evaluation categories and provenance are in [`benchmarks/README.md`](benchmarks/
 
 | Item | Value |
 |---|---|
+| Beacon v0.19.0 binary | Linux x86_64, 2,741,848 bytes |
+| SHA-256 | `1e72a6a34f0850a8003fdf02ebd7f44d3155800a450b9b7540cd88b021436d1d` |
+| Version output | `beacon-core 0.19.0` |
+
+The previous v0.18.0 binary and its verification kit remain available in the [v0.18.0 release](https://github.com/thefrostdev/beacon/releases/tag/v0.18.0).
+
+| Item | Value |
+|---|---|
 | Beacon v0.18.0 binary | Linux x86_64, 2,001,800 bytes |
 | SHA-256 | `f6f4e6c17dd4411ad67ebed5a3e308f18f70f82383c2abd7e0c716e0eacb935f` |
 | Version output | `beacon-core 0.18.0` |
@@ -404,7 +479,7 @@ The engine is a single native binary. Its command-line interface:
 ```bash
 # Show the engine version
 beacon-core version
-# beacon-core 0.18.0 (Beacon v0.18.0 pure-Rust IFC + argument-shape algebra kernel)
+# beacon-core 0.19.0 (Beacon v0.19.0 pure-Rust IFC + argument-shape algebra kernel)
 
 # Check a JSONL file of agent actions (one action per line)
 beacon-core check-jsonl actions.jsonl --mode balanced      # mode: strict | balanced | relaxed
@@ -443,6 +518,13 @@ They can also be combined: a fast local deterministic check on every action, wit
 ---
 
 ## Download
+
+**Latest release: [Beacon v0.19.0](https://github.com/thefrostdev/beacon/releases/tag/v0.19.0)**
+
+- [Windows x86_64](https://github.com/thefrostdev/beacon/releases/download/v0.19.0/beacon-v0.19.0-windows-x86_64.zip)
+- [Linux x86_64](https://github.com/thefrostdev/beacon/releases/download/v0.19.0/beacon-v0.19.0-linux-x86_64.tar.gz)
+- [Linux ARM64](https://github.com/thefrostdev/beacon/releases/download/v0.19.0/beacon-v0.19.0-linux-aarch64.tar.gz)
+- [SHA-256 checksums](https://github.com/thefrostdev/beacon/releases/download/v0.19.0/SHA256SUMS.txt)
 
 Beacon Firewall is a free download for Windows and Linux. Get it at [beaconfirewall.com/download](https://beaconfirewall.com/download).
 

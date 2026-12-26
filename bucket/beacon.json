@@ -1,5 +1,5 @@
 {
-    "version": "0.18.0",
+    "version": "0.19.0",
     "description": "Offline firewall for AI agents. Checks each tool call before it runs.",
     "homepage": "https://beaconfirewall.com",
     "license": {
@@ -8,15 +8,18 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/thefrostdev/beacon/releases/download/v0.18.0/beacon-v0.18.0-windows-x86_64.zip",
-            "hash": "b15522e517088f3100e63adb7cd6a5884f9408f84e50d8197149a007779f3b8f",
-            "extract_dir": "beacon-v0.18.0-windows-x86_64"
+            "url": "https://github.com/thefrostdev/beacon/releases/download/v0.19.0/beacon-v0.19.0-windows-x86_64.zip",
+            "hash": "6bae918ce63dcd1ebefd64f117cba81f6a6cb45c4edafeee9c052d9b4fa4d591",
+            "extract_dir": "beacon-v0.19.0-windows-x86_64"
         }
     },
-    "bin": "beacon-core.exe",
+    "bin": [
+        "beacon-core.exe",
+        "beacon-app.exe"
+    ],
     "notes": [
         "Beacon Firewall runs 100% offline. Try: beacon-core demo",
-        "To protect Claude Code or Cursor, see https://beaconfirewall.com/guides/claude-code and https://beaconfirewall.com/guides/cursor"
+        "To protect your coding agent, see https://beaconfirewall.com/download#guides"
     ],
     "checkver": {
         "url": "https://beaconfirewall.com/download",

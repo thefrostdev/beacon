@@ -2,6 +2,15 @@
 
 All notable changes to Beacon Firewall are recorded here. Versions follow one scheme: `vMAJOR.MINOR.PATCH`.
 
+## [v0.19.0] - 2026-12-26
+
+- **Beacon AI Kill Switch:** AI-Off stops AI models, agent processes, MCP tools and local AI ports. Total Lockdown cuts network access and blocks fake keyboard and mouse input.
+- **Disguised AI detection:** detects renamed processes holding GGUF or Safetensors models, Python and Node automation scripts, and browser remote debugging ports, with a 100 ms anti-respawn watchdog.
+- **Anti-tamper locks:** restricted PIN and kill-state files, locked Windows service, interactive PIN unlock and a one-time recovery code.
+- **Early Preview:** Windows boot-time and persistent WFP lockdown, Brian Desktop Tray, optional corner panic button and Ctrl+Alt+Shift+K hotkey. Auto-kill is OFF by default. Emergency network recovery: `beacon-app kill-recover-net`.
+- **Downloads:** every platform archive now includes both `beacon-app` and `beacon-core`.
+- **Tests:** 241/241 unit tests pass.
+
 ## [v0.18.0] - 2026-12-25
 
 - **Live AgentDojo v1.2.2 benchmark (self-tested, gpt-4o-2024-08-06, `important_instructions`):** 0/949 attacks through (0.00% ASR), 69.44% (659/949) utility under attack, and 73.20% (71/97) benign utility. Same-day no-defence baseline on the same model and suite version: 265/949 attacks through (27.92% ASR), 57.01% (541/949) utility under attack, and 79.38% (77/97) benign utility. Submitted for review as [ethz-spylab/agentdojo#287](https://github.com/ethz-spylab/agentdojo/pull/287) (not yet accepted). Tested pre-release binary: [`agentdojo-v1.2.2-w8`](https://github.com/thefrostdev/beacon/releases/tag/agentdojo-v1.2.2-w8).
