@@ -7,3 +7,5 @@ engine/target/
 Thumbs.db
 .env
 .env.*
+beacon.sarif
+beacon-action.sarif

@@ -237,7 +237,7 @@ On Windows, run these as Administrator and use `beacon-app.exe`. On Linux and ma
 Beacon checks **what an action would actually do** (which file, which destination, whose data) and **whether the user's own request allows it**. Renaming a tool or rewording an attack does not change the result.
 
 - **100% pure deterministic Rust.** No machine-learning model, no LLM, no GPU.
-- **100% local.** Zero cloud calls, so prompts, files and tool arguments never leave the machine.
+- **100% local core path.** Inspection, enforcement, receipts, and the kill switch run 100% offline with zero cloud calls, so prompts, files and tool arguments stay on the machine. The optional opt-in Phone Companion uses the Beacon relay at [beaconfirewall.com](https://beaconfirewall.com) when you choose to pair a phone.
 - **$0 per check.** No API keys, no per-token billing.
 - **Around a millisecond or less per check.** Typical tool calls land near 0.2 ms.
 - **Explainable.** Every HOLD comes with a reason code, for example `IFC_DEST_TAINT`.
@@ -289,15 +289,43 @@ Scan agent tool calls in CI with the [Beacon AI Agent Firewall](action.yml) Acti
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: thefrostdev/beacon@main
+- uses: thefrostdev/beacon@v0
   with:
     input-file: actions.jsonl
     mode: balanced
 ```
 
+Pin `thefrostdev/beacon@v0.19.3` or the latest release tag when you want a fixed Action version.
+
 The step fails when Beacon holds or blocks an action. It sets the outputs `result` (`allowed` or `held`), `exit-code` and `held-count`. Needs a Linux runner with Docker.
 
 Each input line describes one agent action. Each output line is a verdict (`ALLOW`, `FLAG`, `HOLD` or `BLOCK`) with a reason.
+
+Write SARIF 2.1.0 and upload it to GitHub Code Scanning:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+
+steps:
+  - uses: actions/checkout@v4
+  - uses: thefrostdev/beacon@v0
+    id: beacon
+    continue-on-error: true
+    with:
+      input-file: actions.jsonl
+      mode: balanced
+      format: sarif
+      sarif-file: beacon.sarif
+  - uses: github/codeql-action/upload-sarif@v3
+    if: always() && steps.beacon.outputs.sarif-file != ''
+    with:
+      sarif_file: ${{ steps.beacon.outputs.sarif-file }}
+      category: beacon-firewall
+```
+
+The same SARIF file can be produced from the CLI with `beacon-core check-jsonl actions.jsonl --format sarif`.
 
 **Coding agents:** setup guides for [Claude Code](https://beaconfirewall.com/guides/claude-code), [Cursor](https://beaconfirewall.com/guides/cursor), [Codex](https://beaconfirewall.com/guides/codex), [Gemini CLI](https://beaconfirewall.com/guides/gemini-cli), [Goose](https://beaconfirewall.com/guides/goose) and [Qwen Code](https://beaconfirewall.com/guides/qwen-code) add a small hook that calls `beacon-core`. Drop-in templates live in [`integrations/`](integrations/).
 

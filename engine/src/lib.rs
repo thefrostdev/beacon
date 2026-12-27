@@ -3,6 +3,7 @@ pub mod json;
 pub mod capability;
 pub mod engine;
 pub mod canonical;
+pub mod sarif;
 pub mod lineage;
 pub mod audit;
 pub mod killswitch;

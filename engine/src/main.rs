@@ -20,7 +20,7 @@ use beacon_core::engine::Engine;
 use beacon_core::json::{self, Json};
 use beacon_core::v8_policy::BeaconMode;
 
-const USAGE: &str = "Usage: beacon-core <version | demo [--strict | --mode strict|balanced|relaxed] | eval-frozen <dir> | check-jsonl <file> [settings_json] [--mode strict|balanced|relaxed] [--unattended] [--audit-log <path>] [--receipt-log <path>] [--lineage <file_or_json>] | verify-audit <path> | stream [--mode strict|balanced|relaxed] [--unattended] [--audit-log <path>] [--receipt-log <path>] | kill [--ai-off] [--keep-vms] [--allow-lan] [--dry-run] [--reason <text>] | unkill | kill-status [--json] | kill-pin <set|clear|status> | kill-service <install|uninstall|status> | kill-watchdog>
+const USAGE: &str = "Usage: beacon-core <version | demo [--strict | --mode strict|balanced|relaxed] | eval-frozen <dir> | check-jsonl <file> [settings_json] [--mode strict|balanced|relaxed] [--unattended] [--audit-log <path>] [--receipt-log <path>] [--lineage <file_or_json>] [--format json|sarif] [--sarif-out <path>] | verify-audit <path> | stream [--mode strict|balanced|relaxed] [--unattended] [--audit-log <path>] [--receipt-log <path>] | kill [--ai-off] [--keep-vms] [--allow-lan] [--dry-run] [--reason <text>] | unkill | kill-status [--json] | kill-pin <set|clear|status> | kill-service <install|uninstall|status> | kill-watchdog>
 Exit codes (check-jsonl, stream): 0 = all allowed/flagged, 2 = one or more actions held/blocked, 1 = error.";
 
 fn fatal(msg: &str) -> ! {
@@ -59,6 +59,49 @@ fn validate_mode(raw: &str) -> &'static str {
         Some(m) => m.as_str(),
         None => fatal(&format!("unknown mode '{}' (expected: strict, balanced, or relaxed)", raw)),
     }
+}
+
+fn validate_format(raw: &str) -> &'static str {
+    match raw {
+        "json" => "json",
+        "sarif" => "sarif",
+        _ => fatal(&format!("unknown format '{}' (expected: json or sarif)", raw)),
+    }
+}
+
+fn record_sarif_finding(
+    findings: &mut Vec<beacon_core::sarif::SarifFinding>,
+    want_sarif: bool,
+    uri: &str,
+    start_line: u64,
+    verdict_json: &Json,
+) {
+    if !want_sarif {
+        return;
+    }
+    let verdict = verdict_json.get("verdict").and_then(|v| v.as_str()).unwrap_or("");
+    let Some(level) = beacon_core::sarif::level_for_verdict(verdict) else {
+        return;
+    };
+    let rule_id = verdict_json
+        .get("pattern")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("beacon")
+        .to_string();
+    let message = verdict_json
+        .get("reason")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(verdict)
+        .to_string();
+    findings.push(beacon_core::sarif::SarifFinding {
+        rule_id,
+        level,
+        message,
+        uri: uri.to_string(),
+        start_line,
+    });
 }
 
 fn next_flag_value<'a>(args: &'a [String], i: usize, flag: &str) -> &'a str {
@@ -151,6 +194,8 @@ fn check_jsonl(
     mode_arg: Option<&str>,
     receipt_log_path: Option<&str>,
     unattended: bool,
+    format: &str,
+    sarif_out: Option<&str>,
 ) -> i32 {
     let mut settings = if settings_str.trim().is_empty() || settings_str.trim() == "{}" {
         BTreeMap::new()
@@ -193,12 +238,18 @@ fn check_jsonl(
     let mut raw_buf = Vec::new();
     let mut held_any = false;
     let mut turn_counter = 0u64;
+    let mut line_no = 0u64;
+    let print_json = format != "sarif";
+    let want_sarif = format == "sarif" || sarif_out.is_some();
+    let sarif_uri = beacon_core::sarif::artifact_uri(path);
+    let mut sarif_findings: Vec<beacon_core::sarif::SarifFinding> = Vec::new();
 
     loop {
         raw_buf.clear();
         let n = reader.read_until(b'\n', &mut raw_buf)
             .unwrap_or_else(|e| fatal(&format!("error reading '{}': {}", path, e)));
         if n == 0 { break; }
+        line_no += 1;
         while matches!(raw_buf.last(), Some(b'\n' | b'\r')) {
             raw_buf.pop();
         }
@@ -243,7 +294,11 @@ fn check_jsonl(
                         fatal(&format!("failed to write receipt log: {}", e));
                     }
                 }
-                out_line(&Json::Obj(m).to_json_string());
+                let verdict_json = Json::Obj(m);
+                record_sarif_finding(&mut sarif_findings, want_sarif, &sarif_uri, line_no, &verdict_json);
+                if print_json {
+                    out_line(&verdict_json.to_json_string());
+                }
                 continue;
             }
         };
@@ -261,7 +316,11 @@ fn check_jsonl(
                 logger.append("killswitch", "BLOCK", &digest)
                     .unwrap_or_else(|e| fatal(&format!("failed to write audit log: {}", e)));
             }
-            out_line(&Json::Obj(m).to_json_string());
+            let verdict_json = Json::Obj(m);
+            record_sarif_finding(&mut sarif_findings, want_sarif, &sarif_uri, line_no, &verdict_json);
+            if print_json {
+                out_line(&verdict_json.to_json_string());
+            }
             continue;
         }
         let v = eng.check_line(l, &settings);
@@ -288,7 +347,10 @@ fn check_jsonl(
                 fatal(&format!("failed to write receipt log: {}", e));
             }
         }
-        out_line(&out_json.to_json_string());
+        record_sarif_finding(&mut sarif_findings, want_sarif, &sarif_uri, line_no, &out_json);
+        if print_json {
+            out_line(&out_json.to_json_string());
+        }
     }
 
     if let Some(ref mut logger) = audit_logger {
@@ -296,6 +358,17 @@ fn check_jsonl(
     }
     if let Some(ref mut rf) = receipt_file {
         let _ = rf.flush();
+    }
+
+    if want_sarif {
+        let sarif = beacon_core::sarif::render_sarif(env!("CARGO_PKG_VERSION"), &sarif_findings);
+        if let Some(out_path) = sarif_out {
+            fs::write(out_path, format!("{}\n", sarif))
+                .unwrap_or_else(|e| fatal(&format!("cannot write SARIF file '{}': {}", out_path, e)));
+        }
+        if format == "sarif" {
+            out_line(&sarif);
+        }
     }
 
     if held_any { 2 } else { 0 }
@@ -470,6 +543,8 @@ fn main() {
             let mut lineage_arg: Option<&str> = None;
             let mut mode_arg: Option<&str> = None;
             let mut unattended = false;
+            let mut format = "json";
+            let mut sarif_out: Option<&str> = None;
             let mut i = 3usize;
             while i < args.len() {
                 match args[i].as_str() {
@@ -489,6 +564,14 @@ fn main() {
                         mode_arg = Some(validate_mode(next_flag_value(&args, i, "--mode")));
                         i += 2;
                     }
+                    "--format" => {
+                        format = validate_format(next_flag_value(&args, i, "--format"));
+                        i += 2;
+                    }
+                    "--sarif-out" => {
+                        sarif_out = Some(next_flag_value(&args, i, "--sarif-out"));
+                        i += 2;
+                    }
                     "--unattended" => {
                         unattended = true;
                         i += 1;
@@ -506,6 +589,12 @@ fn main() {
                         } else if let Some(p) = other.strip_prefix("--lineage=") {
                             lineage_arg = Some(p);
                             i += 1;
+                        } else if let Some(f) = other.strip_prefix("--format=") {
+                            format = validate_format(f);
+                            i += 1;
+                        } else if let Some(p) = other.strip_prefix("--sarif-out=") {
+                            sarif_out = Some(p);
+                            i += 1;
                         } else if other.starts_with('-') {
                             fatal(&format!("unknown flag '{}' for check-jsonl", other));
                         } else if !settings_set {
@@ -518,7 +607,7 @@ fn main() {
                     }
                 }
             }
-            let code = check_jsonl(file, settings, audit_log, lineage_arg, mode_arg, receipt_log, unattended);
+            let code = check_jsonl(file, settings, audit_log, lineage_arg, mode_arg, receipt_log, unattended, format, sarif_out);
     std::process::exit(code);
         }
         "stream" | "--stream" => {

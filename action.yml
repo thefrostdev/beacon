@@ -1,5 +1,5 @@
 name: Beacon AI Agent Firewall
-description: Offline pure-Rust AI agent & MCP firewall for CI. Scans tool calls and prompt-injection payloads with zero deps.
+description: Offline pure-Rust AI agent firewall for CI. Scans tool calls and writes SARIF for GitHub Code Scanning.
 author: Beacon Firewall
 branding:
   icon: shield
@@ -26,10 +26,22 @@ inputs:
     description: Fail the step when Beacon holds or blocks an action. Set to false to keep going and read the result output instead.
     required: false
     default: 'true'
+  format:
+    description: Scan output format. Empty or json keeps one JSON verdict per line. Set to sarif to write a SARIF 2.1.0 file for GitHub code scanning.
+    required: false
+    default: ''
+  sarif-file:
+    description: Path for the SARIF 2.1.0 file, relative to the repository root. Used when format is sarif, or whenever this path is set. Defaults to beacon.sarif when a SARIF file is requested.
+    required: false
+    default: ''
+  upload-sarif:
+    description: Upload the SARIF file with github/codeql-action/upload-sarif. Requires security-events write permission. Default false so existing workflows keep working.
+    required: false
+    default: 'false'
   image:
     description: Container image that provides beacon-core.
     required: false
-    default: ghcr.io/thefrostdev/beacon:latest
+    default: ghcr.io/thefrostdev/beacon:v0.19.3
 
 outputs:
   exit-code:
@@ -44,6 +56,9 @@ outputs:
   report-file:
     description: Path to the file with the full beacon-core output, one JSON verdict per line for scans.
     value: ${{ steps.beacon.outputs.report-file }}
+  sarif-file:
+    description: Path to the SARIF 2.1.0 file when format is sarif or sarif-file is set. Empty when SARIF output was not requested.
+    value: ${{ steps.beacon.outputs.sarif-file }}
 
 runs:
   using: composite
@@ -57,5 +72,15 @@ runs:
         BEACON_MODE: ${{ inputs.mode }}
         BEACON_ARGS: ${{ inputs.args }}
         BEACON_FAIL_ON_HOLD: ${{ inputs.fail-on-hold }}
+        BEACON_FORMAT: ${{ inputs.format }}
+        BEACON_SARIF_FILE: ${{ inputs.sarif-file }}
+        BEACON_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
         BEACON_IMAGE: ${{ inputs.image }}
       run: bash "$GITHUB_ACTION_PATH/.github/actions/beacon-action.sh"
+
+    - name: Upload SARIF to GitHub code scanning
+      if: ${{ always() && inputs.upload-sarif == 'true' && steps.beacon.outputs.sarif-file != '' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.beacon.outputs.sarif-file }}
+        category: beacon-firewall

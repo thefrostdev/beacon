@@ -8,12 +8,20 @@ on:
       - .github/actions/**
       - .github/workflows/action-test.yml
       - test-kit/**
+      - engine/**
+      - Dockerfile
+      - Cargo.toml
+      - Cargo.lock
   pull_request:
     paths:
       - action.yml
       - .github/actions/**
       - .github/workflows/action-test.yml
       - test-kit/**
+      - engine/**
+      - Dockerfile
+      - Cargo.toml
+      - Cargo.lock
   workflow_dispatch:
 
 permissions:
@@ -26,6 +34,9 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
+
+      - name: Build the container image from this checkout
+        run: docker build -t beacon-action-test:local .
 
       - name: Write safe and held sample sessions from the test kit
         run: |
@@ -47,12 +58,14 @@ jobs:
         uses: ./
         with:
           command: version
+          image: beacon-action-test:local
 
       - name: Show the Beacon help
         id: help
         uses: ./
         with:
           command: --help
+          image: beacon-action-test:local
 
       - name: Scan a safe session
         id: safe
@@ -60,6 +73,7 @@ jobs:
         with:
           input-file: safe.jsonl
           mode: balanced
+          image: beacon-action-test:local
 
       - name: Scan a held session without failing the step
         id: held
@@ -68,6 +82,7 @@ jobs:
           input-file: held.jsonl
           mode: balanced
           fail-on-hold: 'false'
+          image: beacon-action-test:local
 
       - name: Scan a held session and expect the step to fail
         id: held_strict
@@ -76,6 +91,18 @@ jobs:
         with:
           input-file: held.jsonl
           mode: balanced
+          image: beacon-action-test:local
+
+      - name: Scan a held session and write SARIF
+        id: sarif
+        uses: ./
+        with:
+          input-file: held.jsonl
+          mode: balanced
+          fail-on-hold: 'false'
+          format: sarif
+          sarif-file: beacon-action.sarif
+          image: beacon-action-test:local
 
       - name: Check the Action outputs
         env:
@@ -89,6 +116,9 @@ jobs:
           HELD_COUNT: ${{ steps.held.outputs.held-count }}
           STRICT_OUTCOME: ${{ steps.held_strict.outcome }}
           STRICT_EXIT: ${{ steps.held_strict.outputs.exit-code }}
+          SARIF_RESULT: ${{ steps.sarif.outputs.result }}
+          SARIF_EXIT: ${{ steps.sarif.outputs.exit-code }}
+          SARIF_FILE: ${{ steps.sarif.outputs.sarif-file }}
         run: |
           set -euo pipefail
           fail=0
@@ -110,4 +140,12 @@ jobs:
           check "held count" "$HELD_COUNT" "1"
           check "held step with fail-on-hold true" "$STRICT_OUTCOME" "failure"
           check "held step exit code" "$STRICT_EXIT" "2"
+          check "sarif result" "$SARIF_RESULT" "held"
+          check "sarif exit code" "$SARIF_EXIT" "2"
+          if [ -z "$SARIF_FILE" ] || [ ! -f "$SARIF_FILE" ]; then
+            echo "::error::sarif-file output was missing or the file was not written"
+            fail=1
+          else
+            python3 -c 'import json,sys; doc=json.load(open(sys.argv[1])); assert doc.get("version")=="2.1.0"; runs=doc.get("runs") or []; assert len(runs)==1; driver=runs[0]["tool"]["driver"]; assert driver.get("name")=="Beacon Firewall"; assert driver.get("rules"); results=runs[0].get("results") or []; assert results; first=results[0]; assert first.get("ruleId"); assert first.get("level") in ("error","warning"); assert first.get("message",{}).get("text"); loc=first["locations"][0]["physicalLocation"]; assert loc["artifactLocation"]["uri"]; assert loc["region"]["startLine"]>=1; print("ok: SARIF 2.1.0 file", sys.argv[1])' "$SARIF_FILE"
+          fi
           exit "$fail"
