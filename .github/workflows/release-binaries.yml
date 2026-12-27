@@ -223,21 +223,45 @@ jobs:
           ./target/release/beacon-app.exe --version
 
       - name: Package the Windows x86_64 archive
-        shell: bash
+        shell: pwsh
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          set -eu
-          plat="windows-x86_64"
-          name="beacon-${TAG}-${plat}"
-          mkdir -p dist "stage/$name"
-          cp LICENSE "stage/$name/LICENSE.txt"
-          grep -q "GNU AFFERO GENERAL PUBLIC LICENSE" "stage/$name/LICENSE.txt"
-          cp README.md "stage/$name/README.txt"
-          cp target/release/beacon-core.exe target/release/beacon-app.exe "stage/$name/"
-          tar.exe -a -cf "dist/$name.zip" -C stage "$name"
-          ls -l dist
-          tar.exe -tf "dist/$name.zip"
+          $ErrorActionPreference = "Stop"
+          $plat = "windows-x86_64"
+          $name = "beacon-$($env:TAG)-$plat"
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          New-Item -ItemType Directory -Force -Path "stage/$name" | Out-Null
+          Copy-Item -Path "LICENSE" -Destination "stage/$name/LICENSE.txt"
+          $licenseText = Get-Content -Raw -Path "stage/$name/LICENSE.txt"
+          if ($licenseText -notmatch "GNU AFFERO GENERAL PUBLIC LICENSE") {
+            throw "LICENSE.txt is missing the GNU AFFERO GENERAL PUBLIC LICENSE text"
+          }
+          Copy-Item -Path "README.md" -Destination "stage/$name/README.txt"
+          Copy-Item -Path "target/release/beacon-core.exe" -Destination "stage/$name/beacon-core.exe"
+          Copy-Item -Path "target/release/beacon-app.exe" -Destination "stage/$name/beacon-app.exe"
+          Compress-Archive -Path "stage/$name" -DestinationPath "dist/$name.zip" -CompressionLevel Optimal -Force
+          if (Test-Path -Path "verify") {
+            Remove-Item -Recurse -Force -Path "verify"
+          }
+          Expand-Archive -Path "dist/$name.zip" -DestinationPath "verify" -Force
+          $required = @(
+            "verify/$name/beacon-core.exe",
+            "verify/$name/beacon-app.exe",
+            "verify/$name/LICENSE.txt",
+            "verify/$name/README.txt"
+          )
+          foreach ($path in $required) {
+            if (-not (Test-Path -Path $path)) {
+              throw "Zip verification failed: missing $path"
+            }
+          }
+          python -c "import zipfile, sys; z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; names = z.namelist(); assert any(n.endswith('beacon-core.exe') for n in names); print('ZIP OK:', len(names), 'entries')" "dist/$name.zip"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Python zipfile verification failed"
+          }
+          Get-ChildItem -Path "dist"
+          Write-Host "Verified zip root $name with beacon-core.exe, beacon-app.exe, LICENSE.txt, and README.txt"
 
       - name: Compute SHA-256 sum
         shell: pwsh
