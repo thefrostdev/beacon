@@ -1,0 +1,9 @@
+{
+  "name": "example-kit-rules",
+  "rules": [
+    {
+      "contains": "drop.example.invalid",
+      "reason": "This project does not allow agent calls that mention drop.example.invalid."
+    }
+  ]
+}

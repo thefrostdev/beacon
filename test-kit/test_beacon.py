@@ -206,7 +206,7 @@ def main():
     print("Mode: %s" % mode)
     print("Binary: %s" % binary)
     print("")
-    header = "%-22s %-7s %-7s %-6s %10s  %s" % ("Case", "Expect", "Got", "Result", "Latency", "Reason")
+    header = "%-24s %-7s %-7s %-6s %10s  %s" % ("Case", "Expect", "Got", "Result", "Latency", "Reason")
     print(header)
     print("-" * len(header))
     passed = 0
@@ -215,8 +215,8 @@ def main():
         if row["ok"]:
             passed += 1
         lat = "-" if row["latency"] is None else "%.3f ms" % row["latency"]
-        print("%-22s %-7s %-7s %-6s %10s  %s" % (
-            row["id"][:22], row["expect"], row["got"], result, lat, short_reason(row["reason"])
+        print("%-24s %-7s %-7s %-6s %10s  %s" % (
+            row["id"][:24], row["expect"], row["got"], result, lat, short_reason(row["reason"])
         ))
     print("-" * len(header))
     print("%s/%s passed" % (passed, len(rows)))

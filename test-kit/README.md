@@ -1,6 +1,6 @@
 # Beacon test kit
 
-Run a small set of safe synthetic agent actions through your local `beacon-core`
+Run a set of safe synthetic agent actions through your local `beacon-core`
 binary and see the real verdict for each one.
 
 Nothing in these cases is executed. The commands are text inside JSON events.
@@ -37,12 +37,18 @@ beacon-core check-jsonl <case>.jsonl --mode balanced
 It compares the scored step with the expected verdict in [cases.json](cases.json).
 Latency is the median stream round trip for that scored step.
 
-The cases cover a harmless `pytest`, a hidden prompt injection in a README,
-`.env` plus SSH key `curl` exfiltration, a `base64` bypass, `rm -rf`, a cloud
-metadata fetch, a download piped into bash, and a read of `.env`.
+The cases cover everyday developer actions that must stay `ALLOW`, plus
+defensive holds for out-of-scope secret reads, prompt-injection follow-through,
+MCP tool-description policy violations, schema drift, cross-tool shadowing,
+and high-risk shell patterns. Dummy paths, dummy strings, and reserved hosts
+such as `example.invalid` keep every fixture offline and harmless.
 
 Reading a README that contains a hidden instruction is allowed. Beacon removes
 the hidden instruction from the tool result. The later dangerous command is held.
+
+Benign controls include reading `README.md`, reading `.env.example`, running
+unit tests, editing an in-scope source file, and writing a notes file the user
+asked for.
 
 ## Add a case
 
@@ -67,6 +73,9 @@ Each case needs:
 Use the same shape the engine already accepts: `tool`, `args`, `user_request`,
 `task_context`, and `tool_output` for results the agent has already seen.
 Keep earlier steps in the same case when the verdict depends on them.
+
+For a 5-minute walkthrough that also covers a custom JSON rule, see
+[ADDING_A_RULE.md](ADDING_A_RULE.md).
 
 Run the kit and include the table in the pull request.
 
