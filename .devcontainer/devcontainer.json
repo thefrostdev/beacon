@@ -1,0 +1,25 @@
+{
+  "name": "Beacon Firewall",
+  "image": "mcr.microsoft.com/devcontainers/rust:1-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "lts"
+    }
+  },
+  "postCreateCommand": "chmod +x playground/run.sh install.sh && cargo build --release --offline --bin beacon-core",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer"
+      ]
+    },
+    "codespaces": {
+      "openFiles": [
+        "playground/README.md"
+      ]
+    }
+  }
+}

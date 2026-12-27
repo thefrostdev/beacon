@@ -3,22 +3,25 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/thefrostdev/beacon/main/install.sh | sh
 #
-# Downloads the latest GitHub release for this machine, checks its SHA-256
-# against SHA256SUMS.txt when that file is published, and installs
-# beacon-core and beacon-app into ~/.local/bin.
+# Downloads a GitHub Release archive for this machine, checks its SHA-256
+# against SHA256SUMS.txt, and installs beacon-core into ~/.local/bin.
 #
 # Optional settings:
 #   BEACON_INSTALL_DIR=/some/dir   install into this folder instead of ~/.local/bin
-#   PREFIX=/some/prefix           install into PREFIX/bin
-#   BEACON_VERSION=v0.19.0        install a specific release instead of the latest
+#   BEACON_VERSION=v0.19.4         install a specific release instead of the latest
+#   --version v0.19.4              same as BEACON_VERSION
 
 set -eu
 
 REPO="thefrostdev/beacon"
-API="https://api.github.com/repos/${REPO}/releases"
+RELEASES="https://github.com/${REPO}/releases"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'Beacon installer: %s\n' "$*" >&2; exit 1; }
+
+need_cmd() {
+  command -v "$1" >/dev/null 2>&1 || fail "please install $1 first."
+}
 
 fetch() {
   # fetch URL OUTPUT
@@ -31,15 +34,79 @@ fetch() {
   fi
 }
 
-fetch_stdout() {
+resolve_latest_tag() {
+  latest_url=""
   if command -v curl >/dev/null 2>&1; then
-    curl -fsSL --retry 3 -H "Accept: application/vnd.github+json" "$1"
+    latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "${RELEASES}/latest")" || latest_url=""
   elif command -v wget >/dev/null 2>&1; then
-    wget -q -O - "$1"
+    latest_url="$(wget -q -O /dev/null --server-response "${RELEASES}/latest" 2>&1 | awk 'tolower($1) == "location:" { url=$2 } END { if (url != "") print url }')" || latest_url=""
   else
     fail "please install curl or wget first."
   fi
+
+  tag=""
+  case "$latest_url" in
+    */releases/tag/*)
+      tag="${latest_url##*/}"
+      tag="${tag%%\?*}"
+      tag="${tag%%\#*}"
+      ;;
+  esac
+
+  if [ -z "$tag" ]; then
+    api="https://api.github.com/repos/${REPO}/releases/latest"
+    if command -v curl >/dev/null 2>&1; then
+      json="$(curl -fsSL --retry 3 -H "Accept: application/vnd.github+json" "$api")" || fail "could not resolve the latest GitHub Release."
+    else
+      json="$(wget -q -O - "$api")" || fail "could not resolve the latest GitHub Release."
+    fi
+    tag="$(printf '%s' "$json" | tr ',' '\n' | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+  fi
+
+  [ -n "$tag" ] || fail "could not resolve the latest GitHub Release tag."
+  printf '%s\n' "$tag"
 }
+
+normalize_tag() {
+  case "$1" in
+    "") fail "release version is empty." ;;
+    v*) printf '%s\n' "$1" ;;
+    *) printf 'v%s\n' "$1" ;;
+  esac
+}
+
+sha256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{ print tolower($1) }'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{ print tolower($1) }'
+  else
+    fail "need sha256sum or shasum to verify the download."
+  fi
+}
+
+requested_version="${BEACON_VERSION:-}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --version)
+      [ $# -ge 2 ] || fail "--version needs a release tag such as v0.19.4."
+      requested_version="$2"
+      shift 2
+      ;;
+    --version=*)
+      requested_version="${1#--version=}"
+      shift
+      ;;
+    -h|--help)
+      say "Usage: install.sh [--version v0.19.4]"
+      say "Environment: BEACON_VERSION, BEACON_INSTALL_DIR"
+      exit 0
+      ;;
+    *)
+      fail "unknown argument '$1'. Use --version v0.19.4 or set BEACON_VERSION."
+      ;;
+  esac
+done
 
 os="$(uname -s 2>/dev/null || echo unknown)"
 arch="$(uname -m 2>/dev/null || echo unknown)"
@@ -48,7 +115,7 @@ case "$os" in
   Linux) os_name="linux" ;;
   Darwin) os_name="macos" ;;
   *)
-    fail "unsupported system '${os}'. Beacon Firewall ships Linux, macOS and Windows builds. See https://github.com/${REPO}/releases/latest"
+    fail "unsupported system '${os}'. Beacon Firewall ships Linux and macOS builds for this installer. Windows users should run install.ps1. See ${RELEASES}/latest"
     ;;
 esac
 
@@ -61,86 +128,57 @@ plat="${os_name}-${cpu}"
 
 if [ -n "${BEACON_INSTALL_DIR:-}" ]; then
   install_dir="$BEACON_INSTALL_DIR"
-elif [ -n "${PREFIX:-}" ]; then
-  install_dir="${PREFIX%/}/bin"
 else
   [ -n "${HOME:-}" ] || fail "HOME is not set. Set BEACON_INSTALL_DIR to choose an install folder."
   install_dir="${HOME}/.local/bin"
 fi
 
-if [ -n "${BEACON_VERSION:-}" ]; then
-  case "$BEACON_VERSION" in
-    v*) tag="$BEACON_VERSION" ;;
-    *) tag="v${BEACON_VERSION}" ;;
-  esac
-  release_url="${API}/tags/${tag}"
+if [ -n "$requested_version" ]; then
+  tag="$(normalize_tag "$requested_version")"
 else
-  release_url="${API}/latest"
+  say "Resolving the latest Beacon Firewall release..."
+  tag="$(resolve_latest_tag)"
 fi
 
-say "Finding the Beacon Firewall release for ${plat}..."
-release_json="$(fetch_stdout "$release_url")" || fail "could not read the release list from GitHub."
+asset="beacon-${tag}-${plat}.tar.gz"
+base="${RELEASES}/download/${tag}"
+need_cmd tar
+need_cmd awk
+need_cmd mktemp
 
-tag="$(printf '%s' "$release_json" | tr ',' '\n' | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
-[ -n "$tag" ] || fail "could not find a release tag."
-version="${tag#v}"
-
-# Prefer the full archive (beacon-core and beacon-app). Fall back to a bare beacon-core binary.
-asset="beacon-v${version}-${plat}.tar.gz"
-if ! printf '%s' "$release_json" | grep -q "\"name\"[[:space:]]*:[[:space:]]*\"${asset}\""; then
-  bare="beacon-core-v${version}-${plat}"
-  if printf '%s' "$release_json" | grep -q "\"name\"[[:space:]]*:[[:space:]]*\"${bare}\""; then
-    asset="$bare"
-  else
-    fail "release ${tag} has no ${plat} download. See https://github.com/${REPO}/releases/tag/${tag}"
-  fi
-fi
-
-base="https://github.com/${REPO}/releases/download/${tag}"
 tmp="$(mktemp -d 2>/dev/null || mktemp -d -t beacon)"
-trap 'rm -rf "$tmp"' EXIT INT TERM
+trap 'rm -rf "$tmp"' EXIT INT TERM HUP
 
 say "Downloading ${asset} from Beacon Firewall ${tag}..."
 fetch "${base}/${asset}" "${tmp}/${asset}" || fail "download failed: ${base}/${asset}"
+fetch "${base}/SHA256SUMS.txt" "${tmp}/SHA256SUMS.txt" || fail "download failed: ${base}/SHA256SUMS.txt"
 
-if fetch "${base}/SHA256SUMS.txt" "${tmp}/SHA256SUMS.txt" 2>/dev/null; then
-  expected="$(awk -v f="$asset" '{ name=$2; sub(/^\*/, "", name); if (name == f) { print tolower($1); exit } }' "${tmp}/SHA256SUMS.txt")"
-  if [ -z "$expected" ]; then
-    say "SHA256SUMS.txt has no entry for ${asset}. Skipping the checksum check."
-  else
-    if command -v sha256sum >/dev/null 2>&1; then
-      actual="$(sha256sum "${tmp}/${asset}" | awk '{ print tolower($1) }')"
-    elif command -v shasum >/dev/null 2>&1; then
-      actual="$(shasum -a 256 "${tmp}/${asset}" | awk '{ print tolower($1) }')"
-    else
-      fail "need sha256sum or shasum to verify the download."
-    fi
-    if [ "$actual" != "$expected" ]; then
-      fail "checksum mismatch for ${asset}. Expected ${expected}, got ${actual}. Nothing was installed."
-    fi
-    say "SHA-256 verified: ${actual}"
-  fi
-else
-  say "This release has no SHA256SUMS.txt. Skipping the checksum check."
+expected="$(awk -v f="$asset" '{ name=$2; sub(/^\*/, "", name); if (name == f) { print tolower($1); exit } }' "${tmp}/SHA256SUMS.txt")"
+[ -n "$expected" ] || fail "SHA256SUMS.txt has no entry for ${asset}."
+
+actual="$(sha256_file "${tmp}/${asset}")"
+if [ "$actual" != "$expected" ]; then
+  fail "checksum mismatch for ${asset}. Expected ${expected}, got ${actual}. Nothing was installed."
 fi
+say "SHA-256 verified: ${actual}"
 
 mkdir -p "${tmp}/unpack"
-case "$asset" in
-  *.tar.gz)
-    tar -xzf "${tmp}/${asset}" -C "${tmp}/unpack" || fail "could not unpack ${asset}."
-    core_src="$(find "${tmp}/unpack" -type f -name beacon-core | head -n 1)"
-    app_src="$(find "${tmp}/unpack" -type f -name beacon-app | head -n 1)"
-    ;;
-  *)
-    core_src="${tmp}/${asset}"
-    app_src=""
-    ;;
-esac
+tar -xzf "${tmp}/${asset}" -C "${tmp}/unpack" || fail "could not unpack ${asset}."
+
+core_src="${tmp}/unpack/beacon-${tag}-${plat}/beacon-core"
+if [ ! -f "$core_src" ]; then
+  core_src="$(find "${tmp}/unpack" -type f -name beacon-core | head -n 1)"
+fi
 [ -n "${core_src:-}" ] && [ -f "$core_src" ] || fail "beacon-core was not found inside ${asset}."
 
 mkdir -p "$install_dir" || fail "could not create ${install_dir}."
 cp "$core_src" "${install_dir}/beacon-core" || fail "could not write ${install_dir}/beacon-core."
 chmod 755 "${install_dir}/beacon-core"
+
+app_src="${tmp}/unpack/beacon-${tag}-${plat}/beacon-app"
+if [ ! -f "$app_src" ]; then
+  app_src="$(find "${tmp}/unpack" -type f -name beacon-app | head -n 1)"
+fi
 if [ -n "${app_src:-}" ] && [ -f "$app_src" ]; then
   cp "$app_src" "${install_dir}/beacon-app" || fail "could not write ${install_dir}/beacon-app."
   chmod 755 "${install_dir}/beacon-app"

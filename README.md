@@ -158,7 +158,13 @@ curl -fsSL https://raw.githubusercontent.com/thefrostdev/beacon/main/install.sh 
 irm https://raw.githubusercontent.com/thefrostdev/beacon/main/install.ps1 | iex
 ```
 
-The installers pick the latest release, check the SHA-256 checksum, and put `beacon-core` and `beacon-app` in `~/.local/bin` on Linux and macOS or `%LOCALAPPDATA%\Beacon` on Windows. Then run `beacon-core demo`.
+The installers pick the latest release, check the SHA-256 checksum, and put `beacon-core` and `beacon-app` in `~/.local/bin` on Linux and macOS or `%LOCALAPPDATA%\Beacon\bin` on Windows. Then run `beacon-core demo`. Pin a release with `BEACON_VERSION=v0.19.4` or `install.sh --version v0.19.4`. On Windows, use `-Version v0.19.4`.
+
+**GitHub Codespaces:**
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/thefrostdev/beacon?quickstart=1)
+
+[Open in GitHub Codespaces](https://codespaces.new/thefrostdev/beacon?quickstart=1) to run `./playground/run.sh` in the browser. The Codespaces image includes Rust, Python 3 and Node.js, and builds `beacon-core` on first start.
 
 **Manual downloads ([v0.19.2](https://github.com/thefrostdev/beacon/releases/tag/v0.19.2)):**
 
