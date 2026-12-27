@@ -4,6 +4,7 @@ All notable changes to Beacon Firewall are recorded here. Versions follow one sc
 
 ## [v0.19.2] - 2026-12-27
 
+- **Package metadata:** the engine crate is prepared for crates.io as `beacon-firewall`. The binaries stay `beacon-core` and `beacon-app`. Thin MIT wrappers for `npx beacon-firewall` and PyPI live in `packages/`. Publish steps are in `docs/PUBLISHING.md`.
 - **100% open source under AGPL-3.0:** the full Beacon Firewall Rust engine and desktop app source are now in this repository, so anyone can read, audit and build Beacon from source. The wrapper scripts and templates in `integrations/` and `test-kit/` stay under the MIT License, and commercial licences are described in `LICENSE-COMMERCIAL.md`.
 - **Optional Kill Switch PIN setup instructions:** Desktop Settings now shows step by step how to set an optional unlock PIN with `beacon-core kill-pin set` (4 to 64 characters), whether a PIN is set, and how to remove it with `beacon-core kill-pin clear`. The kill switch bar and the Phone Companion screen in the desktop app link to these steps, including saving the one-time recovery code. The PIN is optional, and the kill switch works without one.
 - **macOS builds:** Apple Silicon (`aarch64`) and Intel (`x86_64`) archives are published on the v0.19.2 release. `install.sh` now installs the macOS builds, and every release archive ships the AGPL-3.0 licence.

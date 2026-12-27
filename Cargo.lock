@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "beacon-core"
+name = "beacon-firewall"
 version = "0.19.2"

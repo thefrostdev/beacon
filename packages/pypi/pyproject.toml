@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beacon-firewall"
+version = "0.19.2"
+description = "Offline Beacon Firewall CLI wrapping the MIT hook and MCP wrapper"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Beacon Firewall", email = "contact@beaconfirewall.com" }]
+requires-python = ">=3.8"
+keywords = ["beacon", "firewall", "mcp", "offline", "security"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://beaconfirewall.com"
+Repository = "https://github.com/thefrostdev/beacon"
+Documentation = "https://github.com/thefrostdev/beacon/tree/main/packages/pypi"
+
+[project.scripts]
+beacon-firewall = "beacon_firewall.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+beacon_firewall = ["data/**/*"]

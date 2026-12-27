@@ -1,5 +1,5 @@
 [package]
-name = "beacon-core"
+name = "beacon-firewall"
 version = "0.19.2"
 edition = "2021"
 authors = ["Beacon Firewall <contact@beaconfirewall.com>"]
@@ -7,6 +7,16 @@ description = "Offline, deterministic prompt-injection and tool-call firewall fo
 license = "AGPL-3.0-only"
 repository = "https://github.com/thefrostdev/beacon"
 homepage = "https://beaconfirewall.com"
+readme = "README.md"
+keywords = ["firewall", "mcp", "security", "offline", "cli"]
+categories = ["command-line-utilities", "development-tools"]
+include = [
+  "Cargo.toml",
+  "README.md",
+  "LICENSE",
+  "src/**",
+  "packaged/**",
+]
 
 [lib]
 name = "beacon_core"

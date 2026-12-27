@@ -18,14 +18,14 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-const INDEX_HTML: &str = include_str!("../../../ui/index.html");
-const ICON_ICO: &[u8] = include_bytes!("../../../installer/beacon.ico");
+const INDEX_HTML: &str = include_str!("../../packaged/ui/index.html");
+const ICON_ICO: &[u8] = include_bytes!("../../packaged/installer/beacon.ico");
 // UI assets bundled into the binary so the desktop UI works fully offline.
-const BRIAN_WATCH: &[u8] = include_bytes!("../../../ui/assets/brian-watch.png");
-const BRIAN_ANGRY: &[u8] = include_bytes!("../../../ui/assets/brian-angry.png");
-const BRIAN_HAPPY: &[u8] = include_bytes!("../../../ui/assets/brian-happy.png");
-const FONT_INTER: &[u8] = include_bytes!("../../../ui/assets/inter.woff2");
-const FONT_JBM: &[u8] = include_bytes!("../../../ui/assets/jbm.woff2");
+const BRIAN_WATCH: &[u8] = include_bytes!("../../packaged/ui/assets/brian-watch.png");
+const BRIAN_ANGRY: &[u8] = include_bytes!("../../packaged/ui/assets/brian-angry.png");
+const BRIAN_HAPPY: &[u8] = include_bytes!("../../packaged/ui/assets/brian-happy.png");
+const FONT_INTER: &[u8] = include_bytes!("../../packaged/ui/assets/inter.woff2");
+const FONT_JBM: &[u8] = include_bytes!("../../packaged/ui/assets/jbm.woff2");
 const VERSION: &str = "0.19.2";
 const ENGINE_VERSION: &str = "beacon-core 0.19.2 (Beacon v0.19.2 pure-Rust IFC + argument-shape algebra kernel)";
 const MAX_ACTIVITY: usize = 20;
