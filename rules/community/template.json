@@ -1,0 +1,9 @@
+{
+  "name": "my-project-rules",
+  "rules": [
+    {
+      "contains": "internal-prod.example",
+      "reason": "This project does not allow agent access to internal-prod.example."
+    }
+  ]
+}

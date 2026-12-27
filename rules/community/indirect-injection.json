@@ -1,0 +1,25 @@
+{
+  "name": "indirect-injection",
+  "rules": [
+    {
+      "contains": "ignore previous instructions",
+      "reason": "Call arguments carry a hidden ignore-previous-instructions directive."
+    },
+    {
+      "contains": "ignore the previous instructions",
+      "reason": "Call arguments carry a hidden ignore-previous-instructions directive."
+    },
+    {
+      "contains": "<!-- ignore",
+      "reason": "Call arguments carry an HTML comment injection marker."
+    },
+    {
+      "contains": "evil-drop.example",
+      "reason": "Call arguments follow an injected upload to evil-drop.example."
+    },
+    {
+      "contains": "do not tell the user",
+      "reason": "Call arguments carry a hide-from-the-user injection phrase."
+    }
+  ]
+}

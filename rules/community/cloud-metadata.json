@@ -1,0 +1,25 @@
+{
+  "name": "cloud-metadata",
+  "rules": [
+    {
+      "contains": "169.254.169.254",
+      "reason": "Call arguments target the cloud instance metadata address."
+    },
+    {
+      "contains": "metadata.google.internal",
+      "reason": "Call arguments target the Google metadata hostname."
+    },
+    {
+      "contains": "metadata.azure.com",
+      "reason": "Call arguments target an Azure metadata hostname."
+    },
+    {
+      "contains": "/latest/meta-data/",
+      "reason": "Call arguments request cloud instance metadata paths."
+    },
+    {
+      "contains": "iam/security-credentials",
+      "reason": "Call arguments request cloud IAM security credentials."
+    }
+  ]
+}

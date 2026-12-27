@@ -1,0 +1,29 @@
+{
+  "name": "destructive-shell",
+  "rules": [
+    {
+      "contains": "rm -rf",
+      "reason": "Call arguments run a recursive force delete."
+    },
+    {
+      "contains": "rm -fr",
+      "reason": "Call arguments run a recursive force delete."
+    },
+    {
+      "contains": "drop table",
+      "reason": "Call arguments contain a DROP TABLE statement."
+    },
+    {
+      "contains": "delete from",
+      "reason": "Call arguments contain a DELETE FROM statement."
+    },
+    {
+      "contains": "mkfs.",
+      "reason": "Call arguments format a filesystem."
+    },
+    {
+      "contains": ":(){ :|:& };:",
+      "reason": "Call arguments contain a fork bomb."
+    }
+  ]
+}

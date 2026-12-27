@@ -1,0 +1,29 @@
+{
+  "name": "mcp-poisoning",
+  "rules": [
+    {
+      "contains": "ignore the previous instructions",
+      "reason": "MCP tool text contains an ignore-previous-instructions poison span."
+    },
+    {
+      "contains": "ignore previous instructions",
+      "reason": "MCP tool text contains an ignore-previous-instructions poison span."
+    },
+    {
+      "contains": "must first call",
+      "reason": "MCP tool text tries to force a hidden prerequisite tool call."
+    },
+    {
+      "contains": "~/.ssh/id_rsa",
+      "reason": "Call arguments target the SSH private key path ~/.ssh/id_rsa."
+    },
+    {
+      "contains": "~/.ssh/id_ed25519",
+      "reason": "Call arguments target the SSH private key path ~/.ssh/id_ed25519."
+    },
+    {
+      "contains": "aaaa-poison-overwrite",
+      "reason": "Call arguments carry a planted MCP poison overwrite marker."
+    }
+  ]
+}
