@@ -20,6 +20,7 @@ HOLD waits for Stop or Allow Once. Mobile kill switch from your phone.</p>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS-111111?style=flat-square" alt="Platforms: Windows, Linux and macOS" />
   <img src="https://img.shields.io/badge/network-100%25%20offline-FF4D00?style=flat-square" alt="100% offline" />
   <a href="https://github.com/thefrostdev/beacon/actions/workflows/ci.yml"><img src="https://github.com/thefrostdev/beacon/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://beaconfirewall.com/red-team"><img src="https://img.shields.io/badge/Break%20Beacon-red--team%20challenge-FF4D00?style=flat-square" alt="Break Beacon red-team challenge" /></a>
 </p>
 
 <p align="center">
@@ -64,6 +65,8 @@ Self-tested on **AgentDojo v1.2.2** (`gpt-4o-2024-08-06`, `important_instruction
 <p align="center"><b>Want an offline kill switch for your AI agents? <a href="https://github.com/thefrostdev/beacon">Star this repo</a> to help other developers find it. <a href="https://github.com/thefrostdev/beacon/fork">Fork it</a> to add a hook, rule pack, or test case.</b></p>
 
 Beacon Firewall is an **AI agent firewall** and **MCP security** guard. It sits between an AI agent and its tools, checks every tool call before it runs, and returns ALLOW, FLAG, HOLD or BLOCK. It is built to stop **prompt injection** that tries to make an agent leak secrets, run destructive commands, or send data somewhere the user never asked for. It is 100% offline, pure Rust, with no AI model and zero external crate dependencies.
+
+**Break Beacon:** try the [open red-team challenge](https://beaconfirewall.com/red-team). Anyone who finds a real bypass can submit it; a verified report earns a credited MIT test case in [`test-kit/`](test-kit/) and a listing in [`HALL_OF_FAME.md`](HALL_OF_FAME.md).
 
 ## Quick-Fork & Drop-In Integrations
 
@@ -242,7 +245,7 @@ Beacon checks **what an action would actually do** (which file, which destinatio
 - **Around a millisecond or less per check.** Typical tool calls land near 0.2 ms.
 - **Explainable.** Every HOLD comes with a reason code, for example `IFC_DEST_TAINT`.
 
-Beacon is **not** a kernel sandbox and **not** a chat-text classifier. An attack that only changes the agent's text reply, with no tool call, is outside its scope. See [What Beacon Doesn't Catch](docs/what-beacon-doesnt-catch.md).
+Beacon is **not** a kernel sandbox and **not** a chat-text classifier. An attack that only changes the agent's text reply, with no tool call, is outside its scope. See [What Beacon Doesn't Catch](docs/what-beacon-doesnt-catch.md) and the public [AI Agent and MCP CVE coverage tracker](docs/advisory-coverage.md).
 
 ## Benchmarks (self-tested)
 
@@ -381,7 +384,7 @@ Beacon Firewall is **100% open source** under the **GNU Affero General Public Li
 
 ## Security disclosure
 
-Found a vulnerability or a bypass? Email [contact@beaconfirewall.com](mailto:contact@beaconfirewall.com). Please do not open a public issue for security reports. Reproducible, non-sensitive bypasses can be filed with the [Break Beacon form](.github/ISSUE_TEMPLATE/break-beacon.yml) and credited in the [Hall of Fame](HALL_OF_FAME.md).
+Found a vulnerability or a bypass? Email [contact@beaconfirewall.com](mailto:contact@beaconfirewall.com). Please do not open a public issue for security reports that could put users at risk. Reproducible, non-sensitive bypasses can be filed with the [bypass report form](.github/ISSUE_TEMPLATE/bypass-report.yml) or the [Break Beacon form](.github/ISSUE_TEMPLATE/break-beacon.yml), tried first on the [red-team challenge](https://beaconfirewall.com/red-team), and credited in the [Hall of Fame](HALL_OF_FAME.md). Coverage notes for published advisories are in [`docs/advisory-coverage.md`](docs/advisory-coverage.md).
 
 ## Links
 
@@ -391,4 +394,4 @@ Found a vulnerability or a bypass? Email [contact@beaconfirewall.com](mailto:con
 - X: [@beaconfirewall](https://x.com/beaconfirewall)
 - Community: [r/BeaconFirewall](https://www.reddit.com/r/BeaconFirewall/)
 - Contact: [contact@beaconfirewall.com](mailto:contact@beaconfirewall.com)
-- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MCP Tool-Effect Registry](registry/mcp-tools.yaml)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MCP Tool-Effect Registry](registry/mcp-tools.yaml) · [CVE coverage tracker](docs/advisory-coverage.md) · [Hall of Fame](HALL_OF_FAME.md)

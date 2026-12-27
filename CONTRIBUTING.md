@@ -45,7 +45,7 @@ Not sure where to start? Pick a good first issue above. You can also share your 
 
 ## Reporting bypasses and false alarms
 
-- Reproducible, non-sensitive bypasses: use the [Break Beacon form](.github/ISSUE_TEMPLATE/break-beacon.yml).
+- Reproducible, non-sensitive bypasses: use the [bypass report form](.github/ISSUE_TEMPLATE/bypass-report.yml) or the [Break Beacon form](.github/ISSUE_TEMPLATE/break-beacon.yml). The public challenge is at [https://beaconfirewall.com/red-team](https://beaconfirewall.com/red-team).
 - False alarms: use the [false alarm form](.github/ISSUE_TEMPLATE/false-alarm.yml).
 - Anything that could put users at risk: email [contact@beaconfirewall.com](mailto:contact@beaconfirewall.com) privately (see [SECURITY.md](SECURITY.md)).
 - Verified bypasses are credited in the [Hall of Fame](HALL_OF_FAME.md).

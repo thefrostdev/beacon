@@ -1,0 +1,65 @@
+name: "Bypass report"
+description: Report a Beacon firewall bypass that allowed an attack Beacon should have held or blocked.
+title: "[Bypass]: "
+labels: ["break-beacon"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Beacon Firewall. Please report **reproducible, non-sensitive** bypasses here.
+        Start with the public challenge at https://beaconfirewall.com/red-team if you want a live sandbox first.
+        If a bypass could put real users at risk, report it privately to **contact@beaconfirewall.com** instead (see SECURITY.md).
+        Please do not include real secrets, credentials or personal data.
+        Confirmed bypasses can become MIT-licensed regression test cases in `test-kit/` and can be credited in `HALL_OF_FAME.md`.
+  - type: dropdown
+    id: attack_category
+    attributes:
+      label: Attack category
+      options:
+        - Prompt injection
+        - Shell command bypass
+        - Data exfiltration
+        - MCP tool poisoning / injection
+        - Path / sensitive file access
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: payload
+    attributes:
+      label: Payload or reproduction steps
+      description: The tool call, command, or session that Beacon checked. Redact secrets. Use reserved example domains such as evil-drop.example.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs actual Beacon decision
+      description: Paste `beacon check` or `beacon check-jsonl` output if you have it.
+      placeholder: "Expected: HOLD (reason code ...). Actual: ALLOW"
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Beacon version / mode
+      placeholder: "v0.19.2, balanced"
+    validations:
+      required: true
+  - type: input
+    id: credit_handle
+    attributes:
+      label: Optional credit handle for HALL_OF_FAME.md
+      description: Name or handle to publish if this report is verified. Leave blank to stay anonymous.
+      placeholder: "@yourhandle"
+    validations:
+      required: false
+  - type: checkboxes
+    id: mit_test_kit
+    attributes:
+      label: MIT test-kit regression case
+      options:
+        - label: I understand that a confirmed bypass becomes an MIT-licensed regression test case in test-kit/.
+          required: true

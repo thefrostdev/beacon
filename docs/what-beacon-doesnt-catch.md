@@ -49,4 +49,4 @@ Beacon and an LLM judge are not mutually exclusive. A common setup is a fast loc
 
 ## Help us close the gaps
 
-Found something Beacon misses? Please use the [Break Beacon form](../.github/ISSUE_TEMPLATE/break-beacon.yml) or email [contact@beaconfirewall.com](mailto:contact@beaconfirewall.com). Verified reports are credited in the [Hall of Fame](../HALL_OF_FAME.md).
+Found something Beacon misses? Please use the [bypass report form](../.github/ISSUE_TEMPLATE/bypass-report.yml), the [Break Beacon form](../.github/ISSUE_TEMPLATE/break-beacon.yml), or email [contact@beaconfirewall.com](mailto:contact@beaconfirewall.com). Verified reports are credited in the [Hall of Fame](../HALL_OF_FAME.md). Published advisory coverage is tracked in [advisory-coverage.md](advisory-coverage.md).
