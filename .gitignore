@@ -9,3 +9,10 @@ Thumbs.db
 .env.*
 beacon.sarif
 beacon-action.sarif
+packages/npm/node_modules/
+packages/pypi/dist/
+packages/pypi/build/
+packages/pypi/*.egg-info/
+packages/pypi/src/*.egg-info/
+**/__pycache__/
+**/*.pyc

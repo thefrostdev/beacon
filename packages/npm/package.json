@@ -1,0 +1,45 @@
+{
+  "name": "beacon-firewall",
+  "version": "0.19.2",
+  "description": "Zero-dependency CLI that installs and runs the offline Beacon Firewall engine for MCP, Claude Code, Cursor, and Codex",
+  "license": "MIT",
+  "author": "Beacon Firewall <contact@beaconfirewall.com>",
+  "homepage": "https://beaconfirewall.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thefrostdev/beacon.git",
+    "directory": "packages/npm"
+  },
+  "bugs": {
+    "url": "https://github.com/thefrostdev/beacon/issues"
+  },
+  "keywords": [
+    "beacon",
+    "firewall",
+    "mcp",
+    "claude-code",
+    "cursor",
+    "codex",
+    "offline",
+    "security"
+  ],
+  "bin": {
+    "beacon-firewall": "./bin/beacon-firewall.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "share",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

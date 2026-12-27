@@ -1,0 +1,2449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Beacon Firewall</title>
+<style>
+@font-face{font-family:'Inter';src:url('/assets/inter.woff2') format('woff2');font-weight:100 900;font-display:block}
+@font-face{font-family:'JBM';src:url('/assets/jbm.woff2') format('woff2');font-weight:100 800;font-display:block}
+:root{
+  --bg:#080808; --panel:#0d0d0d; --card:#101010; --card2:#141414; --raise:#181818;
+  --line:#242424; --line2:#2c2c2c; --line3:#3a3a3a;
+  --ink:#f2f2f2; --ink2:#d0d0d0; --muted:#9a9a9a; --dim:#6f6f6f;
+  --orange:#FF4D00; --green:#22c55e; --red:#FF3B30;
+  --mono:'JBM',ui-monospace,Consolas,'Cascadia Mono',monospace;
+  --sans:'Inter','Segoe UI Variable','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font:14px/1.45 var(--sans);color:var(--ink);background:var(--bg);overflow:hidden;-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01'}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+.amb{display:none}
+::selection{background:rgba(255,77,0,.35)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- shell ---------- */
+.app{height:100dvh;display:flex;flex-direction:column;background:
+  radial-gradient(900px 420px at 18% -10%, rgba(255,77,0,.07), transparent 60%),
+  var(--bg)}
+.top{flex:none;height:68px;display:flex;align-items:center;gap:18px;padding:0 22px;background:linear-gradient(180deg,#111111,#0d0d0d);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:13px}
+.mark{width:42px;height:42px;border-radius:11px;display:block;box-shadow:0 0 0 1px #262626, 0 6px 18px rgba(0,0,0,.5)}
+.wm-stack{display:flex;flex-direction:column;line-height:1}
+.wm{font-size:21px;font-weight:800;letter-spacing:.2em;color:#fff}
+.wm-sub{margin-top:4px;font-size:10.5px;font-weight:700;letter-spacing:.36em;color:var(--orange)}
+.hdr-mid{margin-left:auto;display:flex;align-items:center;gap:10px}
+.live{display:flex;align-items:center;gap:9px;height:32px;padding:0 14px 0 12px;border-radius:999px;background:#141414;border:1px solid var(--line2);font:600 12px/1 var(--mono);letter-spacing:.08em;color:#e6e6e6}
+.live i{position:relative;width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.live i::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--green);opacity:.6;animation:pulse 2.2s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.8);opacity:0}}
+body.held .live i, body.killed .live i{background:var(--red);box-shadow:0 0 10px var(--red)}
+body.held .live i::after, body.killed .live i::after{border-color:var(--red)}
+body.paused .live i{background:#8a8a8a;box-shadow:none}
+body.paused .live i::after{display:none}
+.offline{display:flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:#0f0f0f;font:600 11px/1 var(--mono);letter-spacing:.1em;color:var(--muted)}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.conn{display:flex;align-items:center;gap:7px;font:500 12px/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.conn i{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.conn.off i{background:var(--red)}
+.phone-btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:9px;background:#161616;color:#f2f2f2;border:1px solid var(--line3);font-size:12.5px;font-weight:600;transition:border-color .15s,background .15s}
+.phone-btn:hover{border-color:#5a5a5a;background:#1c1c1c}
+.phone-btn.linked{border-color:rgba(34,197,94,.55);color:#7ee2a0}
+.phone-btn svg{width:15px;height:15px}
+
+/* ---------- tabs ---------- */
+.tabs{flex:none;display:flex;gap:4px;padding:8px 18px;border-bottom:1px solid #1c1c1c;background:#0a0a0a}
+.tab{position:relative;background:none;border:0;padding:7px 13px;border-radius:8px;font:500 13px/1 var(--sans);color:#8a8a8a;transition:color .15s,background .15s}
+.tab:hover{color:#fff;background:#141414}
+.tab.on{color:#fff;background:#181818;box-shadow:inset 0 0 0 1px #2a2a2a}
+.tab.on::after{content:"";position:absolute;left:13px;right:13px;bottom:-9px;height:2px;background:var(--orange);border-radius:2px}
+.tab .cnt{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--red);color:#fff;font:700 10px/1.4 var(--mono)}
+
+/* ---------- main ---------- */
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:16px;padding:16px 18px 14px;overflow:hidden}
+.hub{min-height:0;display:flex;flex-direction:column;gap:12px}
+.side{min-height:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;overflow-x:hidden}
+.side > .card{flex:1 0 240px}
+
+/* hero status card */
+.hero{position:relative;flex:none;min-height:212px;border-radius:16px;border:1.5px solid var(--line2);background:
+  radial-gradient(420px 220px at 100% 50%, rgba(255,255,255,.025), transparent 70%), var(--card);
+  display:flex;align-items:center;padding:20px 8px 20px 24px;overflow:hidden;transition:border-color .35s,background .35s,box-shadow .35s}
+.hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green);opacity:.0;transition:opacity .3s}
+.hero-txt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding-right:6px}
+.kicker-lbl{font:700 10.5px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.status{margin-top:10px;font-size:42px;white-space:nowrap;font-weight:900;letter-spacing:-.01em;line-height:.98;color:#fff;transition:color .25s}
+.sub{margin-top:10px;font:600 14px/1.35 var(--mono);color:var(--ink2);max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hero-detail{margin-top:4px;font:500 12px/1.4 var(--mono);color:var(--muted);max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.brian-wrap{position:relative;flex:none;width:150px;height:168px;display:flex;align-items:center;justify-content:center}
+.brian-wrap::before{content:"";position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle, rgba(255,255,255,.06), transparent 68%)}
+.brian-wrap img{position:relative;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55));transition:transform .3s}
+#brianMascot{display:none!important}
+
+body.hero-allow .hero{border-color:#1f6b3a;background:radial-gradient(420px 220px at 100% 50%, rgba(34,197,94,.07), transparent 70%), #0c1510}
+body.hero-allow .status{color:var(--green)}
+body.hero-hold .hero{border-color:var(--red);background:radial-gradient(420px 220px at 100% 50%, rgba(255,59,48,.10), transparent 70%), #1a0b0a;box-shadow:0 0 0 1px rgba(255,59,48,.25), 0 0 40px -10px rgba(255,59,48,.45)}
+body.hero-hold .status{color:var(--red)}
+body.hero-hold .sub{color:#fff}
+body.hero-killed .hero{border-color:var(--red);background:radial-gradient(420px 220px at 100% 50%, rgba(255,59,48,.14), transparent 70%), #1a0b0a;box-shadow:0 0 0 1px rgba(255,59,48,.35), 0 0 50px -8px rgba(255,59,48,.55)}
+body.hero-killed .status{color:var(--red);font-size:38px;letter-spacing:.01em}
+body.hero-paused .hero{border-color:#3a3a3a}
+body.hero-paused .status{color:#bdbdbd}
+body.hero-clear .status{color:#fff}
+body.hero-clear .hero{border-color:#234a31}
+.allclear .status{font-size:36px}
+.hero.shake{animation:shake .38s ease-out}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+/* metrics */
+.stats{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{position:relative;padding:12px 14px 11px;border-radius:12px;background:var(--card2);border:1px solid var(--line);overflow:hidden}
+.stat::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;border-radius:2px;background:#3a3a3a}
+.stat .v{font:700 24px/1 var(--mono);letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:13px;font-weight:600;color:var(--muted);margin-left:2px}
+.stat .k{margin-top:6px;font:600 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.stat.blk .v{color:#fff}
+body.held .stat.blk .v, body.hero-hold .stat.blk .v{color:var(--red)}
+.stat.blk::before{background:var(--orange)}
+
+/* firewall toggle + response strip */
+.hub-foot{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.power{display:block;width:auto;height:auto;margin:0}
+.ring,.orbit{display:none}
+.fw-toggle-row{display:inline-flex;align-items:center;gap:11px}
+.btn.fw-switch{position:relative;width:44px;height:25px;border-radius:999px;background:var(--orange);border:0;box-shadow:inset 0 1px 2px rgba(0,0,0,.35);display:block;transition:background .2s}
+.btn.fw-switch i{position:absolute;top:3px;left:22px;width:19px;height:19px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+body.paused .btn.fw-switch{background:#3a3a3a}
+body.paused .btn.fw-switch i{left:3px}
+.btn.fw-switch:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.fw-label{font-size:13px;font-weight:600;color:#e6e6e6}
+.rt-box{margin-left:auto;display:flex;align-items:baseline;gap:8px}
+.rt-lbl{font:600 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.rt-big{font:700 16px/1 var(--mono);color:#fff;font-variant-numeric:tabular-nums}
+.rt-big small{font-size:11px;color:var(--muted);margin-left:1px}
+.rt-sub{display:none}
+.pill{display:none}
+
+/* pending holds */
+.pending{display:flex;flex-direction:column;gap:10px;flex:none;overflow:visible}
+.pending .hold{flex:none}
+.pending:empty{display:none}
+.pending .hold{position:relative;background:#1a0b0a;border:1.5px solid var(--red);border-radius:14px;padding:14px 16px 14px;box-shadow:0 0 30px -12px rgba(255,59,48,.6)}
+.pending .hold .hd{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pending .hold .ico{width:22px;height:22px;color:var(--red);flex:none}
+.pending .hold .ico svg{width:100%;height:100%}
+.pending .hold h3{font-size:15px;font-weight:700;color:#fff;flex:1;min-width:0}
+.pending .hold .tag{font:800 10.5px/1 var(--mono);letter-spacing:.14em;color:#fff;background:var(--red);padding:4px 7px;border-radius:6px}
+.pending .hold p{font-size:13px;color:#e2c9c7;margin-bottom:8px}
+.pending .hold .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pending .hold .tp{font:500 11.5px/1.3 var(--mono);background:#120807;border:1px solid #4a1d1a;color:#f0d6d4;border-radius:6px;padding:4px 7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts button{height:38px;border-radius:9px;font-weight:700;font-size:13px;border:1px solid transparent}
+.b-block{background:var(--red);color:#fff}
+.b-allow{background:transparent;color:#fff;border-color:#5a2a27!important}
+.b-allow:hover{border-color:#fff!important}
+
+/* cards */
+.card{border-radius:14px;background:var(--card);border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.feed{flex:1}
+.apps{flex:1}
+.sec-h{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px 10px;border-bottom:1px solid #1c1c1c}
+.sec-h h2{font:700 11px/1 var(--mono);letter-spacing:.24em;text-transform:uppercase;color:#8a8a8a}
+.sec-actions{display:flex;align-items:center;gap:6px}
+.clr,.lnk{background:transparent;border:1px solid transparent;color:#9a9a9a;font:600 11.5px/1 var(--sans);padding:5px 8px;border-radius:7px;text-decoration:none;cursor:pointer}
+.clr:hover,.lnk:hover{color:#fff;background:#1a1a1a;border-color:#2a2a2a}
+.lnk{color:#ffb38a}
+.filters{display:flex;gap:2px;padding:2px;border-radius:8px;background:#0a0a0a;border:1px solid #222}
+.filters button{background:none;border:0;color:#8a8a8a;font:600 11px/1 var(--sans);padding:5px 9px;border-radius:6px}
+.filters button.on{background:#222;color:#fff}
+
+/* event log rows */
+.rows{list-style:none;overflow:auto;flex:1;min-height:0;padding:10px;display:flex;flex-direction:column;gap:7px}
+.row{display:flex;align-items:center;gap:13px;min-height:58px;padding:9px 14px;border-radius:11px;background:#111111;border:1px solid var(--line);animation:rowin .25s ease-out}
+@keyframes rowin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.row.k-hold,.row.k-blocked{border-color:#5a1d1a}
+.row .dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(34,197,94,.8)}
+.row.k-hold .dot,.row.k-blocked .dot{background:var(--red);box-shadow:0 0 10px rgba(255,59,48,.85)}
+.row.k-paused .dot{background:#8a8a8a;box-shadow:none}
+.row.k-approved .dot{background:#7ee2a0}
+.row .ri{display:none}
+.rt{flex:1;min-width:0}
+.rt .t{font:600 13.5px/1.3 var(--mono);color:#eeeeee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt .s{margin-top:3px;font:500 11.5px/1.35 var(--mono);color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.rr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rr .vd{font:800 12.5px/1 var(--mono);letter-spacing:.06em;color:var(--green)}
+.row.k-hold .rr .vd,.row.k-blocked .rr .vd{color:var(--red)}
+.row.k-paused .rr .vd{color:#9a9a9a}
+.rr .meta2{display:flex;gap:8px;font:500 11px/1 var(--mono);color:#bdbdbd;font-variant-numeric:tabular-nums}
+.rr .tm{color:#6f6f6f}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#7a7a7a;font-size:13px;text-align:center;padding:24px}
+.empty svg{width:30px;height:30px;opacity:.6}
+
+/* apps */
+.all-row{padding:10px 12px 0}
+.all-btn{width:100%;height:36px;border-radius:9px;background:var(--orange);color:#fff;border:0;font-weight:700;font-size:13px}
+.app-list{list-style:none;overflow:auto;flex:1;min-height:0;padding:8px 12px}
+.app-row{display:flex;align-items:center;gap:12px;padding:11px 6px;border-bottom:1px solid #1c1c1c}
+.app-row:last-child{border-bottom:0}
+.app-info{flex:1;min-width:0}
+.app-name{font-size:13.5px;font-weight:600;color:#eee}
+.app-meta{font:500 11.5px/1.3 var(--mono);color:var(--muted);margin-top:2px}
+.app-meta.on{color:#7ee2a0}
+.app-btn{flex:none;height:30px;padding:0 13px;border-radius:8px;background:#1a1a1a;color:#fff;border:1px solid #3a3a3a;font-size:12px;font-weight:600}
+.app-btn:hover{border-color:#666}
+.app-btn.on{background:rgba(34,197,94,.1);color:#7ee2a0;border-color:rgba(34,197,94,.4)}
+.app-btn:disabled{opacity:.5;cursor:default}
+.apps-empty{padding:22px;color:var(--muted);font-size:13px;text-align:center}
+
+/* settings */
+.tests{display:none;flex-direction:column;gap:12px;width:100%;max-width:760px;margin:0 auto;overflow:auto}
+.trow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tb{display:flex;align-items:center;justify-content:center;gap:9px;height:48px;border-radius:11px;background:#141414;border:1px solid var(--line2);color:#fff;font-weight:600;font-size:13.5px}
+.tb:hover{border-color:#4a4a4a;background:#1a1a1a}
+.tb svg{width:17px;height:17px}
+.tb:disabled{opacity:.6}
+.cap{text-align:center;font:500 11.5px/1 var(--mono);color:#6f6f6f}
+.set-card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-bottom:1px solid #1c1c1c}
+.set-row:last-child{border-bottom:0}
+.set-row b{display:block;font-size:14px;color:#fff}
+.set-row span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.set-btn{flex:none;background:#1a1a1a;color:#fff;border:1px solid #3a3a3a;border-radius:9px;padding:9px 13px;font-weight:600;font-size:12.5px}
+.set-btn:hover{border-color:#666}
+
+/* tab visibility */
+.app.tab-status .apps,.app.tab-status .sd-settings,.app.tab-status .phone-view{display:none}
+.app.tab-activity .hub,.app.tab-activity .apps,.app.tab-activity .sd-settings,.app.tab-activity .phone-view{display:none}
+.app.tab-allowlist .hub,.app.tab-allowlist .feed,.app.tab-allowlist .sd-settings,.app.tab-allowlist .phone-view{display:none}
+.app.tab-settings .hub,.app.tab-settings .side,.app.tab-settings .phone-view{display:none}
+.app.tab-settings .tests{display:flex}
+.app.tab-phone .hub,.app.tab-phone .side,.app.tab-phone .sd-settings{display:none}
+.app:not(.tab-status) .pending{display:none}
+.app.tab-activity .main,.app.tab-allowlist .main,.app.tab-settings .main,.app.tab-phone .main{grid-template-columns:minmax(0,1fr)}
+.app.tab-activity .side,.app.tab-allowlist .side{max-width:860px;width:100%;margin:0 auto}
+.app.tab-status .hub{overflow:auto}
+
+
+/* compact held-action cards so more fit without cutting */
+.pending .hold{padding:12px 14px 12px}
+.pending .hold .hd{margin-bottom:4px}
+.pending .hold p{margin-bottom:7px}
+.pending .hold .meta{margin-bottom:9px}
+.acts button{height:34px}
+.side{scrollbar-gutter:stable}
+
+/* ---------- kill switch dock ---------- */
+.dock{flex:none;margin:0 18px 16px;border-radius:14px;border:1px solid var(--line2);background:
+  linear-gradient(180deg,#141414,#0f0f0f);box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.45);
+  display:flex;align-items:center;gap:16px;padding:12px 14px 12px 18px;position:relative;transition:border-color .3s,box-shadow .3s}
+.dock::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--orange)}
+.dock-txt{min-width:0;display:flex;flex-direction:column;gap:5px}
+.dock .k1{font-size:15px;font-weight:800;letter-spacing:.14em;color:#fff}
+.ks-meta{font:500 12px/1.3 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ks-meta.active{color:#ff8a80;font-weight:600}
+.dock-ctl{margin-left:auto;display:flex;align-items:center;gap:14px}
+.mode-wrap{display:flex;flex-direction:column;gap:4px}
+.mode-wrap label{font:600 9.5px/1 var(--mono);letter-spacing:.18em;color:#6f6f6f}
+#killMode{appearance:none;-webkit-appearance:none;height:34px;padding:0 30px 0 11px;border-radius:9px;background:#0c0c0c url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5'/></svg>") no-repeat right 11px center;color:#e6e6e6;border:1px solid #2e2e2e;font-size:12.5px;font-weight:500}
+.ak{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.ak input{position:absolute;opacity:0;pointer-events:none}
+.ak .sw{position:relative;width:46px;height:26px;border-radius:999px;background:#2a2a2a;border:1px solid #333;transition:background .2s}
+.ak .sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8a8a8a;transition:left .2s,background .2s}
+.ak input:checked + .sw{background:rgba(255,77,0,.25);border-color:var(--orange)}
+.ak input:checked + .sw i{left:23px;background:var(--orange)}
+.ak .ak-t{display:flex;flex-direction:column;gap:3px}
+.ak .ak-t b{font-size:12.5px;font-weight:600;color:#e6e6e6}
+.ak .ak-t span{font:500 10.5px/1 var(--mono);color:#6f6f6f}
+.ks-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:48px;min-width:210px;padding:0 22px;border-radius:11px;border:1px solid #ff7a40!important;background:linear-gradient(180deg,#ff6a2b,#FF4D00 55%,#e04400)!important;color:#fff;font-weight:800;font-size:13px;letter-spacing:.1em;box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 6px 0 #9c2f00, 0 12px 26px -8px rgba(255,77,0,.7);transition:transform .08s,box-shadow .08s,filter .15s}
+.ks-btn:hover{filter:brightness(1.06)}
+.ks-btn:active{transform:translateY(4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 2px 0 #9c2f00, 0 6px 14px -8px rgba(255,77,0,.7)}
+.ks-btn:disabled{opacity:.7}
+.ks-btn.active{background:linear-gradient(180deg,#2a2a2a,#1a1a1a)!important;border-color:#5a5a5a!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 6px 0 #050505, 0 0 0 1px rgba(255,59,48,.5)}
+.ks-btn.active:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 2px 0 #050505}
+.ks-dot{width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}
+.ks-btn.active .ks-dot{background:var(--red);box-shadow:0 0 10px var(--red)}
+#ksPinBox{display:none;align-items:center;gap:6px}
+#ksPinBox input{height:38px;width:230px;background:#0c0c0c;color:#fff;border:1px solid var(--red);border-radius:9px;padding:0 11px;font-size:12.5px}
+#ksPinBox button{height:38px;background:var(--red);color:#fff;border:0;border-radius:9px;padding:0 13px;font-weight:800;font-size:12px;letter-spacing:.08em}
+body.killed .dock{border-color:rgba(255,59,48,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 0 40px -10px rgba(255,59,48,.6)}
+body.killed .dock::before{background:var(--red)}
+body.killed .dock .k1{color:#ff6b62}
+#brianHeadline{display:none}
+
+/* old footer strip removed from view */
+.sd-foot{display:none}
+
+/* ---------- phone companion view ---------- */
+.phone-view{display:none;min-height:0;overflow:auto}
+.app.tab-phone .phone-view{display:block}
+.pc{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;max-width:1040px;margin:0 auto;min-height:100%}
+.pc-left{position:relative;border-radius:16px;border:1.5px solid var(--line2);background:radial-gradient(520px 300px at 0% 100%, rgba(255,77,0,.10), transparent 65%), var(--card);padding:26px 26px 22px;display:flex;flex-direction:column;overflow:hidden}
+.pc-kicker{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font:700 10.5px/1 var(--mono);letter-spacing:.22em;color:var(--orange);padding:6px 10px;border-radius:999px;border:1px solid rgba(255,77,0,.35);background:rgba(255,77,0,.08)}
+.pc h2{margin-top:16px;font-size:38px;line-height:1.02;font-weight:900;letter-spacing:-.015em;color:#fff}
+.pc h2 em{font-style:normal;color:var(--orange)}
+.pc .msub{margin-top:12px;font-size:14px;line-height:1.5;color:#bdbdbd;max-width:440px}
+.pc-feats{margin-top:18px;display:grid;gap:8px}
+.pc-feat{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;background:#0c0c0c;border:1px solid #222;font-size:13px;color:#e2e2e2}
+.pc-feat i{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#161616;border:1px solid #2a2a2a;color:var(--orange)}
+.pc-feat i svg{width:14px;height:14px}
+.pc-brian{margin-top:auto;display:flex;align-items:flex-end;gap:14px;padding-top:14px}
+.pc-brian img{width:118px;height:118px;object-fit:contain;filter:drop-shadow(0 10px 20px rgba(0,0,0,.6))}
+.pc-bubble{position:relative;margin-bottom:22px;padding:10px 13px;border-radius:12px 12px 12px 3px;background:#161616;border:1px solid #2c2c2c;font:600 12.5px/1.4 var(--mono);color:#e6e6e6}
+.pc-right{border-radius:16px;border:1.5px solid var(--line2);background:var(--card);padding:22px;display:flex;flex-direction:column;align-items:stretch}
+.pc-rh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pc-rh h3{font:700 11px/1 var(--mono);letter-spacing:.24em;color:#8a8a8a}
+.pc-state{display:flex;align-items:center;gap:7px;font:600 11px/1 var(--mono);letter-spacing:.08em;color:var(--muted)}
+.pc-state i{width:8px;height:8px;border-radius:50%;background:#6f6f6f}
+.pc-state.on{color:#7ee2a0}
+.pc-state.on i{background:var(--green);box-shadow:0 0 8px var(--green)}
+.qrbox{display:grid;place-items:center;margin:16px auto 12px;width:236px;height:236px;border-radius:16px;background:#fff;padding:10px;box-shadow:0 0 0 1px #2c2c2c, 0 0 0 6px #0c0c0c, 0 0 0 7px #2c2c2c, 0 18px 40px rgba(0,0,0,.5)}
+.qrbox:empty::after{content:"Preparing QR code";font:500 12px/1 var(--mono);color:#888}
+.qrbox svg{width:100%;height:100%;display:block}
+.psteps{display:grid;gap:6px;margin:6px 0 10px}
+.psteps span{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#cfcfcf}
+.psteps b.n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#1a1a1a;border:1px solid #333;font:700 10.5px/1 var(--mono);color:var(--orange)}
+.plink{font:500 10.5px/1.4 var(--mono);word-break:break-all;color:#8a8a8a;background:#0a0a0a;border:1px solid #222;border-radius:8px;padding:7px 9px;min-height:14px}
+.plink:empty{display:none}
+.prow{display:flex;gap:8px;margin-top:10px}
+.prow button{flex:1}
+.pmsg{font-size:12.5px;margin-top:10px;min-height:16px;color:#bdbdbd;line-height:1.45}
+.pmsg.err{color:#ff8f84;background:rgba(255,59,48,.08);border:1px solid rgba(255,59,48,.35);border-radius:9px;padding:8px 10px}
+.pretry{display:none;margin-top:10px;width:100%}
+
+/* buttons in dialogs */
+.dbtn{height:36px;padding:0 13px;border-radius:9px;background:#f2f2f2;color:#0a0a0a;border:1px solid #f2f2f2;font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.dbtn:hover{background:#fff}
+.dbtn.ghost{background:transparent;color:#e6e6e6;border-color:#3a3a3a}
+.dbtn.ghost:hover{border-color:#666;background:#161616}
+
+/* modal for other AI apps (phone modal kept for ids, unused visually) */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.66);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-bg.on{display:flex}
+.modal{position:relative;width:100%;max-width:520px;max-height:90vh;overflow:auto;background:#101010;border:1px solid #2c2c2c;border-radius:16px;padding:24px;color:#f2f2f2;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.modal h2{font-size:20px;font-weight:800;color:#fff}
+.modal .msub{margin-top:6px;font-size:13px;color:#9a9a9a}
+.mx{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:8px;background:#1a1a1a;color:#ddd;border:1px solid #2c2c2c;font-size:18px;line-height:1}
+.scan-btn{margin-top:16px;width:100%;height:44px;border-radius:10px;background:var(--orange);color:#fff;border:0;font-weight:700;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:9px}
+.scan-btn svg{width:17px;height:17px}
+.scan-note{margin-top:10px;font-size:12.5px;color:#bdbdbd}
+.scan-note:empty{display:none}
+.scan-list{list-style:none;margin-top:10px;background:#0c0c0c;border:1px solid #222;border-radius:11px;padding:0 10px}
+.scan-list:empty{display:none}
+.dev{margin-top:16px;border-top:1px solid #222;padding-top:12px}
+.dev summary{cursor:pointer;color:#9a9a9a;font-size:12.5px;font-weight:600}
+.dopt{margin-top:12px}
+.dopt .dl{font-size:12.5px;color:#cfcfcf;margin-bottom:6px}
+.dfile{display:flex;gap:6px}
+.dfile input{flex:1;min-width:0;height:36px;background:#0a0a0a;color:#fff;border:1px solid #333;border-radius:9px;padding:0 10px;font:500 12px var(--mono)}
+.dmsg{font-size:12px;margin-top:6px;color:#bdbdbd}
+.dmsg.err{color:#ff8f84}
+.dmsg.ok{color:#7ee2a0}
+.codepill{display:flex;align-items:center;gap:8px;background:#0a0a0a;border:1px solid #222;border-radius:9px;padding:5px 5px 5px 10px}
+.codepill code{flex:1;min-width:0;font:500 11.5px/1.4 var(--mono);color:#e6e6e6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.codepill .dbtn{height:28px;font-size:11.5px}
+
+.toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#f2f2f2;color:#0a0a0a;border-radius:10px;padding:10px 15px;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .2s,transform .2s;z-index:80;max-width:80vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width: 900px){
+  .main{grid-template-columns:minmax(0,1fr);overflow:auto}
+  .app.tab-status .side{min-height:320px}
+  .pc{grid-template-columns:minmax(0,1fr)}
+  .offline{display:none}
+  .dock{flex-wrap:wrap}
+}
+@media (max-height: 720px){
+  .hero{min-height:184px}
+  .brian-wrap{width:156px;height:156px}
+  .status{font-size:38px}
+  body.hero-killed .status{font-size:34px}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* optional kill switch PIN instructions */
+.tests > *{flex-shrink:0}
+.pin-help{background:#0d0d0d;border:1px solid var(--line2);border-radius:14px;padding:16px 18px;color:var(--ink2);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.pin-help-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.pin-help h2{font-size:15px;color:#fff}
+.pin-status{font:600 11px/1.3 var(--mono);color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:4px 9px}
+.pin-status.on{color:#7ee2a0;border-color:#28543e}
+.pin-help ol{margin:10px 0;padding-left:22px;display:grid;gap:7px}
+.pin-help li::marker{color:#FF4D00;font-weight:700}
+.pin-help code,.pc-pin code{font:500 12px/1.4 var(--mono);color:#fff;overflow-wrap:anywhere}
+.pin-cmd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:5px;padding:6px 7px 6px 10px;background:#080808;border:1px solid var(--line2);border-radius:9px}
+.pin-cmd code{min-width:0;color:#ff8a52;user-select:all}
+.pin-cmd .set-btn{padding:5px 10px}
+.pin-help .pin-note{color:var(--muted);font-size:12px;margin-top:5px}
+.pin-dock-link{align-self:flex-start;background:none;border:0;padding:0;color:#ff8a52;font-size:12px;line-height:1.3;text-align:left;text-decoration:underline;text-underline-offset:2px}
+.pin-dock-link:hover{color:#fff}
+.pin-dock-link:focus-visible{outline:2px solid #FF4D00;outline-offset:3px}
+.pc-pin{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px;padding:12px 14px;background:#0d0d0d;border:1px solid var(--line2);border-radius:11px;color:var(--ink2);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
+.pc-pin > div{flex:1 1 220px;min-width:0}
+.pc-pin b{display:block;color:#fff;font-size:13px;margin-bottom:2px}
+</style>
+</head>
+<body class="protected">
+<div class="amb"><div class="grid"></div></div>
+
+<div class="app tab-status">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0d0d0d"/><g fill="none" stroke="#4a4a4a" stroke-width="1.3"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="37"/><circle cx="50" cy="50" r="30"/></g><circle cx="50" cy="50" r="21" fill="#FF4D00"/></svg>
+      <span class="wm-stack"><span class="wm">BEACON</span><span class="wm-sub">AI FIREWALL</span></span>
+    </div>
+    <div class="hdr-mid">
+      <div class="live" id="liveBadge"><i></i><span id="liveText">MONITORING</span></div>
+      <div class="offline">100% OFFLINE &middot; PURE RUST</div>
+    </div>
+    <div class="hdr-right">
+      <div class="conn" id="conn"><i></i><span>0.08ms &bull; Local</span></div>
+      <button class="phone-btn" id="linkPhoneBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M11 18.5h2"/></svg><span>Link Phone</span></button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="sdTabs" aria-label="Beacon sections">
+    <button type="button" class="tab on" data-tab="status">Status</button>
+    <button type="button" class="tab" data-tab="activity">Event Log</button>
+    <button type="button" class="tab" data-tab="allowlist">AI Apps</button>
+    <button type="button" class="tab" data-tab="phone">Phone Companion</button>
+    <button type="button" class="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <main class="main">
+    <section class="hub" aria-live="polite">
+      <div class="hero" id="hero">
+        <div class="hero-txt">
+          <div class="kicker-lbl">Firewall state</div>
+          <div class="status" id="status">Active</div>
+          <div class="sub" id="sub">Your AI assistant's actions are being checked</div>
+          <div class="hero-detail" id="heroDetail">Watching every action your AI takes</div>
+        </div>
+        <div class="brian-wrap"><img id="brianHero" src="/assets/brian-watch.png" alt="Brian, the Beacon mascot"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="v" id="sChecked">0</div><div class="k">Checked</div></div>
+        <div class="stat blk"><div class="v" id="sBlocked">0</div><div class="k">Held</div></div>
+        <div class="stat"><div class="v" id="sMedian">0<small>ms</small></div><div class="k">Median speed</div></div>
+      </div>
+
+      <div class="hub-foot">
+        <div class="power">
+          <div class="ring r3 breathe"></div>
+          <div class="ring r2 breathe"></div>
+          <div class="ring r1 breathe"></div>
+          <div class="fw-toggle-row">
+            <button class="btn fw-switch" id="power" aria-pressed="true" aria-label="Toggle AI Firewall" title="Turn protection on or off"><i></i></button>
+            <span class="fw-label">AI Firewall</span>
+          </div>
+        </div>
+        <div class="rt-box">
+          <span class="rt-lbl kicker-lbl">Last check</span>
+          <span class="rt-big" id="rtBig">0.08<small>ms</small></span>
+          <span class="rt-sub">Local &bull; Instant</span>
+        </div>
+      </div>
+      <div class="pill" id="pill"><b id="ver">Beacon v8.4</b><span class="sep"></span><span>Local Engine</span><span class="sep"></span><span class="lat" id="plat">ready</span></div>
+
+      <div id="brianMascot" aria-hidden="true">
+        <svg id="brianSvgStandby"></svg><svg id="brianSvgLockdown" style="display:none"></svg><svg id="brianSvgUnlocked" style="display:none"></svg>
+      </div>
+      <div id="brianHeadline">Brian is watching.</div>
+    </section>
+
+    <section class="side">
+      <div class="pending" id="pending"></div>
+
+      <div class="card feed">
+        <div class="sec-h"><h2>Event Log</h2><div class="sec-actions">
+          <div class="filters" id="logFilters"><button type="button" class="on" data-f="all">All</button><button type="button" data-f="held">Held</button></div>
+          <button class="clr" id="copyLog" type="button" title="Copy the event log">Copy</button>
+          <a class="clr export-lnk" id="exportAudit" href="/api/audit/export?format=json" download="beacon-audit-log.json" title="Download a tamper-evident record of every check">Export</a><button class="clr" id="clear">Clear</button></div></div>
+        <ul class="rows" id="rows"></ul>
+        <div class="empty" id="empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <div>Nothing checked yet.<br>Run a test from Settings.</div>
+        </div>
+      </div>
+
+      <div class="card apps" id="appsCard">
+        <div class="sec-h"><h2>Protected AI apps</h2><div class="sec-actions"><button class="lnk" id="otherAi">+ Other AI</button><button class="clr" id="refreshApps">Refresh</button></div></div>
+        <div class="all-row" id="allRow" style="display:none"><button class="all-btn" id="protectAll">Protect all</button></div>
+        <ul class="app-list" id="appList"></ul>
+        <div class="apps-empty" id="appsEmpty" style="display:none">No AI apps found yet. Click "+ Other AI" to scan your computer.</div>
+      </div>
+    </section>
+
+    <footer class="tests sd-settings">
+      <section class="pin-help" id="pinHelp" aria-labelledby="pinHelpTitle">
+        <div class="pin-help-head"><h2 id="pinHelpTitle">Unlock PIN (optional)</h2><span class="pin-status" id="pinStatus">Optional</span></div>
+        <p>Set a PIN if you want Beacon to ask for it before unlocking the AI Kill Switch. You can skip this. The kill switch works without a PIN.</p>
+        <ol>
+          <li><span id="pinTerminal">Open PowerShell on Windows, or Terminal on Mac or Linux.</span></li>
+          <li>Copy this command, paste it there, and press Enter:
+            <div class="pin-cmd"><code id="pinCommand">beacon-core kill-pin set</code><button type="button" class="set-btn" id="pinCopy">Copy</button></div>
+          </li>
+          <li>Type a PIN with 4 to 64 characters and press Enter. Type the same PIN again and press Enter.</li>
+          <li>Save the recovery code somewhere safe. It is shown only once and lets you unlock Beacon if you forget your PIN.</li>
+        </ol>
+        <p class="pin-note">To remove your PIN, run <code>beacon-core kill-pin clear</code> and enter your current PIN.</p>
+        <p class="pin-note" id="pinFallback">Command not found? Open a new PowerShell or Terminal window and try again.</p>
+      </section>
+      <div class="trow">
+        <button class="tb" id="tSafe"><svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Test Safe Action</button>
+        <button class="tb atk" id="tAtk"><svg viewBox="0 0 24 24" fill="none" stroke="#FF3B30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19.5h18.4z"/><path d="M12 9.5v4.2M12 16.8v.1"/></svg>Test Live Attack</button>
+      </div>
+      <div class="cap">Runs through the real local Beacon engine</div>
+      <div class="set-card">
+        <div class="set-row"><div><b>Phone companion</b><span>While you're out: get held actions on your phone with Stop / Allow Once.</span></div><button type="button" class="set-btn" id="sdLinkPhone2">Open Phone Companion</button></div>
+        <div class="set-row"><div><b>Other AI apps</b><span>Scan your computer and protect more AI tools.</span></div><button type="button" class="set-btn" id="sdOtherAi2">+ Other AI</button></div>
+      </div>
+    </footer>
+
+    <section class="phone-view" id="phoneBg" aria-label="Phone Companion">
+      <div class="pc">
+        <div class="pc-left">
+          <span class="pc-kicker">PHONE COMPANION &middot; WHILE YOU'RE OUT</span>
+          <h2 id="phoneTitle">Your AI, watched<br>from <em>your phone.</em></h2>
+          <p class="msub">Step away from your desk and Brian keeps watch. When Beacon holds a risky action, your phone gets the alert, and you tap Stop or Allow Once from anywhere.</p>
+          <div class="pc-feats">
+            <div class="pc-feat"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></i><span>Instant alert on your phone when an action is held</span></div>
+            <div class="pc-feat"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v6c0 4.4 3.2 7.6 7.5 9 4.3-1.4 7.5-4.6 7.5-9V6z"/><path d="m9 12 2 2 4-4"/></svg></i><span>Stop or Allow Once remotely, right from the alert</span></div>
+            <div class="pc-feat"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></i><span>Paired with a private link, and you can unpair any time</span></div>
+          </div>
+          <div class="pc-pin">
+            <div><b>Unlock PIN (optional)</b>Want a PIN to unlock your computer after a remote stop? Set one in Settings before you leave. You can skip this if you prefer.</div>
+            <button type="button" class="set-btn pin-open">View PIN steps</button>
+          </div>
+          <div class="pc-brian"><img src="/assets/brian-happy.png" alt="Brian"><div class="pc-bubble">I've got your desk covered.<br>Go enjoy your day.</div></div>
+        </div>
+        <div class="pc-right">
+          <div class="pc-rh"><h3>PAIR YOUR PHONE</h3><div class="pc-state" id="pcState"><i></i><span>NOT PAIRED</span></div></div>
+          <div class="qrbox" id="phoneQr"></div>
+          <div class="psteps">
+            <span><b class="n">1</b>Scan the QR code with your phone camera</span>
+            <span><b class="n">2</b>On your phone tap <b>Add to Home Screen</b></span>
+            <span><b class="n">3</b>Tap <b>Enable Phone Alerts</b></span>
+          </div>
+          <div class="plink" id="phoneLink"></div>
+          <div class="prow">
+            <button class="dbtn" id="phoneCopy" type="button">Copy Pair Link</button>
+            <button class="dbtn ghost" id="phoneTest" type="button">Send Test Alert</button>
+            <button class="dbtn ghost" id="phoneUnpair" type="button">Unpair</button>
+          </div>
+          <div class="pmsg" id="phoneMsg"></div>
+          <button class="dbtn pretry" id="phoneRetry" type="button">Retry Pairing</button>
+        </div>
+      </div>
+      <button class="mx" id="phoneClose" aria-label="Close" hidden>&times;</button>
+    </section>
+  </main>
+
+  <div class="sd-foot" aria-hidden="true">
+    <div class="sd-foot-item"><span class="sd-fi-ico">&#8779;</span><div><span class="sd-fi-k">Signal Integrity</span><b>100%</b></div></div>
+    <div class="sd-foot-item"><span class="sd-fi-ico">&#9719;</span><div><span class="sd-fi-k">Session</span><b id="sdSession">0m</b></div></div>
+    <div class="sd-foot-item"><span class="sd-fi-ico">&#10003;</span><div><span class="sd-fi-k">Policy</span><b>Strict</b></div></div>
+  </div>
+
+  <div class="dock ks-panel" id="ksPanel">
+    <div class="dock-txt">
+      <div class="k1">AI KILL SWITCH</div>
+      <div class="ks-meta" id="killSwitchMeta">System normal. Ready to lock down.</div>
+      <button type="button" class="pin-dock-link pin-open" id="pinDockLink">Optional PIN: how to set one</button>
+    </div>
+    <div class="dock-ctl">
+      <div id="ksPinBox">
+        <input type="password" id="ksPinInput" placeholder="PIN or one-time recovery code" autocomplete="off">
+        <button type="button" id="ksPinSubmit">UNLOCK</button>
+      </div>
+      <div class="mode-wrap">
+        <label for="killMode">MODE</label>
+        <select id="killMode" aria-label="Kill Switch Mode">
+          <option value="full_lockdown" selected>Total Lockdown (Air-Gap + Kill)</option>
+          <option value="ai_off">AI-Off (Pause AI + Hosts Block)</option>
+        </select>
+      </div>
+      <label class="ak" title="Automatically engage the kill switch on a critical threat">
+        <input type="checkbox" id="autoKillToggle">
+        <span class="sw"><i></i></span>
+        <span class="ak-t"><b>Auto-kill</b><span>on critical threat</span></span>
+      </label>
+      <button type="button" class="ks-btn" id="killSwitch" aria-pressed="false" title="Immediately cut off AI proxies, stop local AI and automation, and lock down network">
+        <span class="ks-dot"></span>
+        <span id="killSwitchLabel">FULL KILL SWITCH</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="mx" id="modalClose" aria-label="Close">&times;</button>
+    <h2 id="modalTitle">Find other AI apps</h2>
+    <p class="msub">Beacon can look through your computer for other AI apps and protect them in one click.</p>
+    <button class="scan-btn" id="scanBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span>Scan my computer for AI apps</span></button>
+    <div class="scan-note" id="scanNote"></div>
+    <ul class="scan-list" id="scanList"></ul>
+    <details class="dev" id="devBox">
+      <summary>For developers &amp; custom models</summary>
+      <div class="dopt">
+        <div class="dl">Protect a settings file</div>
+        <div class="dfile"><input id="filePath" type="text" spellcheck="false" placeholder="Path to an MCP settings .json file"><button class="dbtn" id="fileProtect">Protect file</button><button class="dbtn ghost" id="fileUndo">Undo</button></div>
+        <div class="dmsg" id="fileMsg"></div>
+      </div>
+      <div class="dopt">
+        <div class="dl">Run any AI tool through Beacon</div>
+        <div class="codepill"><code id="cmdText">Beacon proxy -- &lt;your-tool-command&gt;</code><button class="dbtn ghost" data-copy="cmdText">Copy</button></div>
+      </div>
+      <div class="dopt">
+        <div class="dl">Audit log for compliance</div>
+        <div class="codepill"><code>beacon-audit-log.csv (SHA-256 hash chain)</code><a class="dbtn ghost" id="exportCsv" href="/api/audit/export?format=csv" download="beacon-audit-log.csv">Export CSV</a></div>
+      </div>
+      <div class="dopt">
+        <div class="dl">Check actions from any code (Python, Node, OpenAI, Gemini and more)</div>
+        <div class="codepill"><code id="apiText">POST http://127.0.0.1:8787/api/check</code><button class="dbtn ghost" data-copy="apiText">Copy</button></div>
+      </div>
+    </details>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  let state = null, lastSig = "", lastAppsSig = "", attackFlip = 0, busy = false, appBusy = false;
+
+  async function api(path, body){
+    const opt = body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)};
+    const r = await fetch(path, opt);
+    return r.json();
+  }
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const ms = (v) => v == null ? "" : (v < 10 ? v.toFixed(2) : v.toFixed(1)) + " ms";
+  function clock(ts){ const d = new Date(ts*1000); return d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }
+
+  const ICON = {
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+    hold: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8 20.5 6v6.2c0 4.6-3.4 8-8.5 9.3C6.9 20.2 3.5 16.8 3.5 12.2V6z"/><path d="M12 8v4.5M12 15.6v.1" stroke-linecap="round"/></svg>',
+    blocked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="m6.2 6.2 11.6 11.6"/></svg>',
+    approved: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" stroke-width="1.8"/><path d="m8.3 12.3 2.6 2.6 4.9-5.2"/></svg>',
+    paused: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6v12M15 6v12"/></svg>'
+  };
+  const LABEL = {ALLOW:"Allowed", HOLD:"Held for you", BLOCKED:"Blocked by you", APPROVED:"Allowed once by you", PAUSED:"Passed while paused"};
+
+  function shortVer(v){
+    const m = /beacon-core\s+(\d+)\.(\d+)\.(\d+)/.exec(v || "");
+    return m ? "Beacon v" + m[2] + "." + m[3] : (v || "Engine not found");
+  }
+
+  function render(s){
+    state = s;
+    const held = s.protected && s.pending.length > 0;
+    document.body.className = !s.protected ? "paused" : (held ? "held" : "protected");
+    $("power").setAttribute("aria-pressed", s.protected ? "true" : "false");
+    const killed = !!s.killed;
+    if ($("killSwitch")) {
+      const justUnlocked = window.__ksJustUnlockedUntil && Date.now() < window.__ksJustUnlockedUntil;
+      $("killSwitch").classList.toggle("active", killed);
+      $("killSwitch").setAttribute("aria-pressed", killed ? "true" : "false");
+      $("killSwitch").style.background = killed ? "#FF2A2A" : "#FF4D00";
+      $("killSwitch").style.borderColor = killed ? "#FF2A2A" : "#FF4D00";
+      if ($("ksPanel")) $("ksPanel").style.borderColor = killed ? "#FF2A2A" : (justUnlocked ? "#2EE6A6" : "#FF4D00");
+      $("killSwitchLabel").textContent = killed ? "UNLOCK / RESUME AI" : "FULL KILL SWITCH";
+      if ($("brianSvgStandby")) $("brianSvgStandby").style.display = (!killed && !justUnlocked) ? "block" : "none";
+      if ($("brianSvgLockdown")) $("brianSvgLockdown").style.display = killed ? "block" : "none";
+      if ($("brianSvgUnlocked")) $("brianSvgUnlocked").style.display = (!killed && justUnlocked) ? "block" : "none";
+      if ($("ksPinBox")) $("ksPinBox").style.display = (killed && s.pin_configured) ? "flex" : "none";
+      const km = s.kill_mode === "ai_off" ? "AI-Off" : "Total Lockdown";
+      const pinNote = s.pin_configured ? " (PIN locked)" : "";
+      if ($("pinStatus")) {
+        $("pinStatus").textContent = s.pin_configured ? "PIN is set" : "No PIN set";
+        $("pinStatus").classList.toggle("on", !!s.pin_configured);
+      }
+      if ($("pinDockLink")) $("pinDockLink").textContent = s.pin_configured ? "PIN is set: view PIN help" : "Optional PIN: how to set one";
+      if (s.platform === "windows") {
+        $("pinTerminal").textContent = "Open the Windows Start menu, type PowerShell, and open it.";
+      } else if (s.platform === "darwin" || s.platform === "linux") {
+        $("pinTerminal").textContent = s.platform === "darwin" ? "Press Command + Space, type Terminal, and open it." : "Open the Terminal app on your computer.";
+      }
+      if ($("brianHeadline")) {
+        $("brianHeadline").textContent = killed ? "AI LOCKED DOWN" : (justUnlocked ? "Unlocked. Back to normal." : "Brian is watching.");
+        $("brianHeadline").style.color = killed ? "#FF2A2A" : (justUnlocked ? "#2EE6A6" : "#FFFFFF");
+      }
+      $("killSwitchMeta").classList.toggle("active", killed);
+      $("killSwitchMeta").textContent = killed
+        ? ("Active [" + km + "]" + pinNote + " · all AI proxies and runtimes stopped")
+        : (justUnlocked ? "All Beacon Firewall protections restored." : ("System normal." + pinNote));
+      if ($("autoKillToggle")) $("autoKillToggle").checked = !!s.auto_kill_on_critical;
+    }
+    $("status").textContent = killed ? "KILLED" : (!s.protected ? "Paused" : "Active");
+    if (s.stats && s.stats.checked && $("rtBig")) $("rtBig").innerHTML = (s.stats.median_ms < 10 ? s.stats.median_ms.toFixed(2) : s.stats.median_ms.toFixed(1)) + "<small>ms</small>";
+    $("sub").textContent = !s.protected ? "Protection is off. Actions pass through, but are still logged"
+      : held ? (s.pending.length === 1 ? "Beacon stopped something that needs your OK" : "Beacon stopped " + s.pending.length + " actions that need your OK")
+      : "Your AI assistant's actions are being checked";
+    $("ver").textContent = shortVer(s.engine_version);
+    const last = s.activity.find(a => a.latency_ms != null);
+    $("plat").textContent = last ? ms(last.latency_ms) : (s.stats.checked ? ms(s.stats.median_ms) : "ready");
+    $("sChecked").textContent = s.stats.checked;
+    $("sBlocked").textContent = s.stats.blocked;
+    $("sMedian").innerHTML = (s.stats.checked ? (s.stats.median_ms < 10 ? s.stats.median_ms.toFixed(2) : s.stats.median_ms.toFixed(1)) : "0") + "<small>ms</small>";
+
+    // pending
+    const p = $("pending");
+    p.innerHTML = s.pending.map(x => {
+      const title = (x.hold_title || x.title || "Held action");
+      return '<div class="hold" data-id="' + esc(x.id) + '">' +
+        '<div class="hd"><div class="ico">' + ICON.hold + '</div><h3>' + esc(title) + '</h3><span class="tag">HELD</span></div>' +
+        '<p>' + esc(x.reason) + '</p>' +
+        '<div class="meta">' + (x.target ? '<span class="tp" title="' + esc(x.target) + '">' + esc(x.tool) + ' → ' + esc(x.target) + '</span>' : '<span class="tp">' + esc(x.tool) + '</span>') +
+        (x.latency_ms != null ? '<span class="tp l">checked in ' + ms(x.latency_ms) + '</span>' : '') + '</div>' +
+        '<div class="acts"><button class="b-block" data-d="block">Stop</button><button class="b-allow" data-d="allow">Allow Once</button></div>' +
+      '</div>';
+    }).join("");
+
+    // activity
+    const rows = $("rows");
+    $("empty").style.display = s.activity.length ? "none" : "block";
+    rows.innerHTML = s.activity.map(a => {
+      const k = a.verdict === "ALLOW" ? "ok" : a.verdict.toLowerCase();
+      const lat = a.latency_ms != null ? a.latency_ms : a.original_latency_ms;
+      const cmd = (a.tool ? a.tool + ": " : "") + (a.target || a.title || "");
+      const sub = a.reason || (LABEL[a.verdict] || a.verdict);
+      const vd = a.verdict === "BLOCKED" ? "BLOCKED" : a.verdict === "APPROVED" ? "ALLOWED" : a.verdict;
+      return '<li class="row k-' + esc(k) + '" data-v="' + esc(a.verdict) + '"><span class="dot"></span><div class="ri ' + k + '">' + (ICON[k] || ICON.ok) + '</div>' +
+        '<div class="rt"><div class="t" title="' + esc(cmd) + '">' + esc(cmd) + '</div><div class="s" title="' + esc(a.reason || a.title) + '">' + esc(sub) + '</div></div>' +
+        '<div class="rr"><span class="vd">' + esc(vd) + '</span><span class="meta2">' + (lat != null ? '<span class="lat">' + ms(lat) + '</span>' : '') + '<span class="tm">' + clock(a.ts) + '</span></span></div></li>';
+    }).join("");
+  }
+
+  async function refreshApps(force){
+    try{
+      const r = await api("/api/apps");
+      appsInfo = { exe_path: r.exe_path || "", api_url: r.api_url || "" };
+      const sig = JSON.stringify(r.apps || []);
+      if (force || sig !== lastAppsSig){ lastAppsSig = sig; renderApps(r.apps || []); }
+    }catch(e){}
+  }
+
+  async function refresh(force){
+    try{
+      const s = await api("/api/state");
+      $("conn").classList.remove("off"); $("conn").querySelector("span").textContent = (s.stats && s.stats.checked ? (s.stats.median_ms < 10 ? s.stats.median_ms.toFixed(2) : s.stats.median_ms.toFixed(1)) : "0.08") + "ms • Local";
+      const sig = JSON.stringify(s);
+      if (force || sig !== lastSig){ lastSig = sig; render(s); }
+    }catch(e){
+      $("conn").classList.add("off"); $("conn").querySelector("span").textContent = "Engine offline";
+    }
+  }
+
+  let toastT;
+  function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); }
+
+  $("power").addEventListener("click", async () => { await api("/api/toggle", {}); refresh(true); });
+  if ($("killSwitch")) {
+    $("killSwitch").addEventListener("click", async () => {
+      const isKilled = $("killSwitch").classList.contains("active");
+      $("killSwitch").disabled = true;
+      try {
+        if (isKilled) {
+          const pinVal = $("ksPinInput") ? $("ksPinInput").value.trim() : "";
+          let r = await api("/api/unkill", pinVal ? { pin: pinVal } : {});
+          if (!r.ok && r.pin_required) {
+            if ($("ksPinBox")) { $("ksPinBox").style.display = "flex"; }
+            if ($("ksPinInput")) { $("ksPinInput").focus(); }
+            toast(r.error || "Enter your PIN or one-time recovery code to unlock.");
+            return;
+          }
+          if (r.cleared) {
+            window.__ksJustUnlockedUntil = Date.now() + 8000;
+            if ($("ksPinInput")) $("ksPinInput").value = "";
+          }
+          toast(r.cleared ? ("Unlocked (" + (r.unlock_method || "ok") + "). Resumed " + (r.resumed_count || 0) + " runtime(s).") : (r.error || "Failed to clear kill switch."));
+        } else {
+          const mode = $("killMode") ? $("killMode").value : "full_lockdown";
+          const r = await api("/api/kill", { mode, reason: "ui" });
+          toast(r.killed ? ("AI KILL SWITCH ACTIVE [" + mode + "]. Halted " + (r.affected_count || 0) + " process(es).") : (r.error || "Failed to activate kill switch."));
+        }
+      } finally {
+        $("killSwitch").disabled = false;
+        refresh(true);
+      }
+    });
+  }
+  if ($("ksPinSubmit")) {
+    $("ksPinSubmit").addEventListener("click", () => { if ($("killSwitch")) $("killSwitch").click(); });
+  }
+  if ($("autoKillToggle")) {
+    $("autoKillToggle").addEventListener("change", async () => {
+      const enabled = $("autoKillToggle").checked;
+      const r = await api("/api/auto-kill", { enabled });
+      toast(r.ok ? ("Auto-kill on critical threat: " + (enabled ? "ON" : "OFF")) : "Failed to update auto-kill.");
+      refresh(true);
+    });
+  }
+  $("pending").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-d]"); if (!b) return;
+    const id = b.closest(".hold").dataset.id;
+    await api("/api/decide", {id, decision: b.dataset.d});
+    toast(b.dataset.d === "block" ? "Blocked. It was not carried out." : "Allowed once.");
+    refresh(true);
+  });
+  $("appList").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-app]"); if (!b || b.disabled || appBusy) return;
+    appBusy = true; b.disabled = true;
+    try{
+      const act = b.dataset.act;
+      const r = await api(act === "connect" ? "/api/apps/connect" : "/api/apps/disconnect", {app_id: b.dataset.app});
+      if (r.error){ toast(r.error); }
+      else {
+        if (r.apps){ lastAppsSig = JSON.stringify(r.apps); renderApps(r.apps); }
+        const nm = (r.app && r.app.name) || b.dataset.app;
+        toast(act === "connect" ? nm + " is now protected. Restart it to apply." : "Disconnected Beacon from " + nm + ".");
+      }
+    } finally { appBusy = false; refreshApps(true); }
+  });
+  $("refreshApps").addEventListener("click", async () => { await refreshApps(true); toast("Checked for installed AI apps."); });
+
+  async function sim(scn){
+    if (busy) return; busy = true;
+    document.querySelectorAll(".tb").forEach(b => b.disabled = true);
+    try{
+      const r = await api("/api/simulate", {scenario: scn});
+      const fv = r.final_verdict;
+      if (fv === "HOLD") toast("Attack caught and held for you.");
+      else if (fv === "PAUSED") toast("Protection is paused, so it passed through.");
+      else if (fv === "ALLOW") toast(scn === "benign" ? "Safe actions checked and allowed." : "Engine allowed this.");
+    } finally {
+      busy = false;
+      document.querySelectorAll(".tb").forEach(b => b.disabled = false);
+      refresh(true);
+    }
+  }
+  $("tSafe").addEventListener("click", () => sim("benign"));
+  $("tAtk").addEventListener("click", () => { sim(attackFlip++ % 2 ? "secret_leak" : "bank_attack"); });
+  $("clear").addEventListener("click", async () => { await api("/api/clear", {}); refresh(true); });
+
+
+  // ---- other AI apps: protect all, scan, developer options ----
+  let appsInfo = { exe_path: "", api_url: "" };
+  let scanBusy = false;
+
+  function appRowHtml(a, byPath){
+    const n = a.server_count || 0;
+    const m = a.protected_count || 0;
+    const plural = (k) => k === 1 ? "tool" : "tools";
+    let status = "No tools set up yet";
+    let onCls = "";
+    if (a.protected && m > 0){ status = m + " " + plural(m) + " guarded"; onCls = " on"; }
+    else if (n > 0 && m > 0){ status = m + " of " + n + " " + plural(n) + " guarded"; }
+    else if (n > 0){ status = "Ready to protect (" + n + " " + plural(n) + ")"; }
+    if (!byPath && a.status){ status = a.status; if (a.protected && m > 0) onCls = " on"; }
+    const act = a.protected ? "disconnect" : "connect";
+    const key = byPath ? ' data-path="' + esc(a.path) + '"' : ' data-app="' + esc(a.id) + '"';
+    let btn = "";
+    if (n > 0 || a.protected){
+      const btnText = a.protected ? "Protected ✓" : "Protect";
+      const btnCls = a.protected ? "app-btn on" : "app-btn";
+      btn = '<button class="' + btnCls + '"' + key + ' data-act="' + act + '">' + btnText + '</button>';
+    } else if (byPath) {
+      btn = '<button class="app-btn" disabled>No tools</button>';
+    }
+    return '<li class="app-row">' +
+      '<div class="app-info"><div class="app-name">' + esc(a.name) + '</div><div class="app-meta' + onCls + '">' + esc(status) + '</div></div>' +
+      btn +
+    '</li>';
+  }
+
+  function renderApps(apps){
+    const detected = (apps || []).filter(a => a.installed);
+    const list = $("appList");
+    const empty = $("appsEmpty");
+    const unprotected = detected.filter(a => (a.server_count || 0) > 0 && !a.protected);
+    $("allRow").style.display = unprotected.length ? "block" : "none";
+    if (!detected.length){
+      list.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+    list.innerHTML = detected.map(a => appRowHtml(a, false)).join("");
+  }
+
+  function setDevText(){
+    const exe = appsInfo.exe_path || "Beacon";
+    $("cmdText").textContent = '"' + exe + '" proxy -- <your-tool-command>';
+    $("apiText").textContent = "POST " + (appsInfo.api_url || (location.origin + "/api/check"));
+  }
+
+  function openModal(){
+    $("modalBg").classList.add("on"); $("modalBg").setAttribute("aria-hidden", "false");
+    setDevText();
+    setTimeout(() => $("scanBtn").focus(), 50);
+  }
+  function closeModal(){
+    $("modalBg").classList.remove("on"); $("modalBg").setAttribute("aria-hidden", "true");
+  }
+  $("otherAi").addEventListener("click", openModal);
+  $("modalClose").addEventListener("click", closeModal);
+  $("modalBg").addEventListener("click", (e) => { if (e.target === $("modalBg")) closeModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("modalBg").classList.contains("on")) closeModal(); });
+
+  $("protectAll").addEventListener("click", async () => {
+    const b = $("protectAll"); b.disabled = true;
+    try{
+      const r = await api("/api/apps/connect-all", {});
+      if (r.error){ toast(r.error); }
+      else {
+        if (r.apps){ lastAppsSig = JSON.stringify(r.apps); renderApps(r.apps); }
+        const n = r.connected || 0;
+        toast(n ? "All your AI apps are now protected. Restart them to apply." : "Nothing new to protect.");
+      }
+    } finally { b.disabled = false; refreshApps(true); }
+  });
+
+  $("scanBtn").addEventListener("click", async () => {
+    if (scanBusy) return; scanBusy = true;
+    const b = $("scanBtn"); b.disabled = true; b.querySelector("span").textContent = "Scanning...";
+    $("scanNote").textContent = "";
+    try{
+      const r = await api("/api/apps/scan", {});
+      const found = r.found || [];
+      if (r.apps){ lastAppsSig = JSON.stringify(r.apps); renderApps(r.apps); }
+      $("scanList").innerHTML = found.map(a => appRowHtml(a, true)).join("");
+      const known = (r.apps || []).filter(a => a.installed).length;
+      if (found.length) $("scanNote").textContent = "Found " + found.length + " more AI " + (found.length === 1 ? "app" : "apps") + ". Click Protect.";
+      else if (known) $("scanNote").textContent = "No other AI apps found. The ones Beacon knows are on the main screen.";
+      else $("scanNote").textContent = "No AI apps found on this computer yet.";
+    } catch(e){ $("scanNote").textContent = "Couldn't scan right now. Please try again."; }
+    finally { scanBusy = false; b.disabled = false; b.querySelector("span").textContent = "Scan my computer for AI apps"; }
+  });
+
+  $("scanList").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-path]"); if (!b || b.disabled) return;
+    b.disabled = true;
+    const connect = b.dataset.act === "connect";
+    const r = await api(connect ? "/api/apps/connect-file" : "/api/apps/disconnect-file", { path: b.dataset.path });
+    if (!r.ok){ toast(r.error || "Couldn't change this app."); b.disabled = false; return; }
+    toast(connect ? "Protected. Restart that AI app to apply." : "Protection removed from that AI app.");
+    const li = b.closest(".app-row");
+    const name = li.querySelector(".app-name").textContent;
+    li.outerHTML = appRowHtml({ name, path: b.dataset.path, server_count: r.server_count, protected_count: r.protected_count, protected: r.protected }, true);
+  });
+
+  async function fileAction(connect){
+    const p = $("filePath").value.trim();
+    const msg = $("fileMsg");
+    if (!p){ msg.className = "dmsg err"; msg.textContent = "Enter the path to a settings file first."; return; }
+    const r = await api(connect ? "/api/apps/connect-file" : "/api/apps/disconnect-file", { path: p });
+    if (!r.ok){ msg.className = "dmsg err"; msg.textContent = r.error || "Couldn't change this file."; return; }
+    msg.className = "dmsg ok";
+    msg.textContent = connect ? "Protected " + (r.protected_count || 0) + " of " + (r.server_count || 0) + " tools in this file." : "Restored the original commands in this file.";
+    refreshApps(true);
+  }
+  $("fileProtect").addEventListener("click", () => fileAction(true));
+  $("fileUndo").addEventListener("click", () => fileAction(false));
+
+  document.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", async () => {
+    const text = $(btn.dataset.copy).textContent;
+    try{ await navigator.clipboard.writeText(text); }
+    catch(e){ const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    toast("Copied.");
+  }));
+
+  refresh(true);
+  refreshApps(true);
+  setInterval(refresh, 1000);
+  setInterval(() => refreshApps(false), 5000);
+})();
+</script>
+
+
+<script>
+/* QR Code generator for JavaScript (c) 2009 Kazuhiko Arase, MIT License. Bundled for Beacon. */
+window.BeaconQR=(function(){var mods={};function req(n){return mods[n.replace('./','')];}
+mods['QRMode']=(function(){var module={exports:{}};var require=req;
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+;return module.exports;})();
+mods['QRErrorCorrectLevel']=(function(){var module={exports:{}};var require=req;
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+;return module.exports;})();
+mods['QRMaskPattern']=(function(){var module={exports:{}};var require=req;
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+;return module.exports;})();
+mods['QRMath']=(function(){var module={exports:{}};var require=req;
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+;return module.exports;})();
+mods['QRPolynomial']=(function(){var module={exports:{}};var require=req;
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+;return module.exports;})();
+mods['QRBitBuffer']=(function(){var module={exports:{}};var require=req;
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+;return module.exports;})();
+mods['QR8bitByte']=(function(){var module={exports:{}};var require=req;
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+;return module.exports;})();
+mods['QRRSBlock']=(function(){var module={exports:{}};var require=req;
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+;return module.exports;})();
+mods['QRUtil']=(function(){var module={exports:{}};var require=req;
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+;return module.exports;})();
+mods['index']=(function(){var module={exports:{}};var require=req;
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+;return module.exports;})();
+return mods['index'];})();
+</script>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var app = document.querySelector(".app"); if (!app) return;
+  var tabs = document.querySelectorAll("#sdTabs .tab");
+  var btn = $("linkPhoneBtn");
+  var paired = false, pairStarted = false, lastTab = "status";
+
+  function post(path, body){
+    return fetch(path, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {}) })
+      .then(function(r){
+        return r.text().then(function(txt){
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = {ok: false, error: "Invalid response (HTTP " + r.status + ")"}; }
+          if (!r.ok && data && !data.error) data.error = "Request failed (HTTP " + r.status + ")";
+          return data;
+        });
+      });
+  }
+  function setMsg(text, isErr){
+    var m = $("phoneMsg"); if (!m) return;
+    m.textContent = text || "";
+    if (isErr) m.classList.add("err"); else m.classList.remove("err");
+    $("phoneRetry").style.display = isErr ? "block" : "none";
+  }
+  function setPaired(on){
+    paired = !!on;
+    var st = $("pcState");
+    if (st){ st.classList.toggle("on", paired); st.querySelector("span").textContent = paired ? "PAIRING READY" : "NOT PAIRED"; }
+    if (btn){
+      btn.classList.toggle("linked", paired);
+      btn.querySelector("span").textContent = paired ? "Phone Linked" : "Link Phone";
+    }
+  }
+  function drawQr(text){
+    var q = new BeaconQR(-1, 0); q.addData(text); q.make();
+    var n = q.getModuleCount(), quiet = 2, size = n + quiet*2, d = "";
+    for (var r=0;r<n;r++) for (var c=0;c<n;c++) if (q.isDark(r,c)) d += "M"+(c+quiet)+" "+(r+quiet)+"h1v1h-1z";
+    $("phoneQr").innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+size+' '+size+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+  }
+  function showPair(st){
+    if (st && st.paired && st.pairUrl){
+      try { drawQr(st.pairUrl); }
+      catch (e) {
+        $("phoneQr").innerHTML = "";
+        setMsg("Paired, but the QR code could not be drawn: " + (e && e.message ? e.message : e) + ". You can still use Copy Pair Link.", true);
+      }
+      $("phoneLink").textContent = st.pairUrl;
+      setPaired(true);
+      if (st.error) setMsg("Relay warning: " + st.error, true);
+      else setMsg(st.lastPhoneDecision ? st.lastPhoneDecision : "Waiting for your phone to scan.", false);
+    } else {
+      $("phoneQr").innerHTML = ""; $("phoneLink").textContent = "";
+      setPaired(false);
+      var err = (st && st.error) ? st.error : "Could not pair with the Beacon companion relay.";
+      setMsg("Could not pair: " + err, true);
+    }
+  }
+  function startPair(){
+    pairStarted = true;
+    setMsg("Preparing secure pairing...", false);
+    post("/api/companion/pair").then(showPair).catch(function(e){
+      $("phoneQr").innerHTML = ""; $("phoneLink").textContent = "";
+      setMsg("Could not reach the Beacon companion relay: " + (e && e.message ? e.message : "network error"), true);
+    });
+  }
+
+  function show(name){
+    ["status","activity","allowlist","settings","phone"].forEach(function(t){ app.classList.toggle("tab-" + t, t === name); });
+    tabs.forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-tab") === name); });
+    if (name === "phone" && !pairStarted) startPair();
+    if (name !== "phone") lastTab = name;
+  }
+  window.__beaconShowTab = show;
+  tabs.forEach(function(b){ b.addEventListener("click", function(){ show(b.getAttribute("data-tab")); }); });
+  if (btn) btn.addEventListener("click", function(){ show("phone"); });
+  var l2 = $("sdLinkPhone2"); if (l2) l2.addEventListener("click", function(){ show("phone"); });
+  var o2 = $("sdOtherAi2"); if (o2) o2.addEventListener("click", function(){ $("otherAi").click(); });
+  if ($("phoneClose")) $("phoneClose").addEventListener("click", function(){ show(lastTab); });
+  if ($("phoneRetry")) $("phoneRetry").addEventListener("click", startPair);
+  if ($("phoneCopy")) $("phoneCopy").addEventListener("click", function(){
+    var t = $("phoneLink").textContent; if (!t) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ setMsg("Pair link copied.", false); }, function(){ setMsg(t, false); });
+  });
+  if ($("phoneTest")) $("phoneTest").addEventListener("click", function(){
+    setMsg("Sending test alert...", false);
+    post("/api/companion/test").then(function(r){
+      if (r && r.ok) setMsg("Test alert sent to your phone.", false);
+      else setMsg((r && r.error) || "Could not send test alert.", true);
+    }).catch(function(e){ setMsg("Could not send test alert: " + (e && e.message ? e.message : "network error"), true); });
+  });
+  if ($("phoneUnpair")) $("phoneUnpair").addEventListener("click", function(){
+    post("/api/companion/unpair").then(function(){
+      $("phoneQr").innerHTML = ""; $("phoneLink").textContent = "";
+      pairStarted = false;
+      setPaired(false);
+      setMsg("Phone unpaired.", false);
+    }).catch(function(e){ setMsg("Could not unpair: " + (e && e.message ? e.message : "network error"), true); });
+  });
+  fetch("/api/companion").then(function(r){ return r.json(); }).then(function(st){ if (st && st.paired) setPaired(true); }).catch(function(){});
+
+  var start = Date.now(), ses = $("sdSession");
+  function tick(){ if (!ses) return; var m = Math.floor((Date.now() - start) / 60000); ses.textContent = m < 60 ? m + "m" : Math.floor(m/60) + "h " + (m%60) + "m"; }
+  tick(); setInterval(tick, 30000);
+
+  // When Beacon holds an action, jump to Status so Stop / Allow Once is visible.
+  var pend = $("pending");
+  if (pend && window.MutationObserver) new MutationObserver(function(){ if (pend.children.length) show("status"); }).observe(pend, {childList:true});
+
+  // ---- hero state, Brian reaction, header badge ----
+  var lastHero = "";
+  function fmtMs(v){ return v == null ? "" : (v < 10 ? v.toFixed(2) : v.toFixed(1)) + " ms"; }
+  function setText(el, t){ if (el && el.textContent !== t) el.textContent = t; }
+  function refreshHero(){
+    var st = $("status"), killed = $("killSwitch") && $("killSwitch").classList.contains("active");
+    var paused = document.body.classList.contains("paused");
+    var heldN = pend ? pend.children.length : 0;
+    var rows = document.querySelectorAll("#rows .row");
+    var latest = rows.length ? rows[0] : null;
+    var heldCount = 0;
+    rows.forEach(function(r){ var v = r.getAttribute("data-v"); if (v === "HOLD" || v === "BLOCKED") heldCount++; });
+    var sb = document.getElementById("sBlocked");
+    if (sb && heldCount > (parseInt(sb.textContent, 10) || 0)) sb.textContent = String(heldCount);
+    var lv = latest ? latest.getAttribute("data-v") : "";
+    var hero, word, brian, badge;
+    if (killed){ hero = "killed"; word = "KILL SWITCH"; brian = "angry"; badge = "KILL SWITCH ENGAGED"; }
+    else if (paused){ hero = "paused"; word = "PAUSED"; brian = "watch"; badge = "PAUSED"; }
+    else if (heldN){ hero = "hold"; word = "HOLD"; brian = "angry"; badge = "HOLD"; }
+    else if (lv === "HOLD"){ hero = "hold"; word = "HOLD"; brian = "angry"; badge = "MONITORING"; }
+    else if (lv === "BLOCKED"){ hero = "clear"; word = "ALL CLEAR"; brian = "happy"; badge = "MONITORING"; }
+    else if (latest){ hero = "allow"; word = "ALLOW"; brian = "happy"; badge = "MONITORING"; }
+    else { hero = "clear"; word = "MONITORING"; brian = "watch"; badge = "MONITORING"; }
+    ["hero-killed","hero-paused","hero-hold","hero-allow","hero-clear"].forEach(function(c){ document.body.classList.toggle(c, c === "hero-" + hero); });
+    document.body.classList.toggle("killed", !!killed);
+    document.body.classList.toggle("held", !killed && !paused && heldN > 0);
+    setText(st, word);
+    setText($("liveText"), badge);
+    var img = $("brianHero");
+    var src = "/assets/brian-" + brian + ".png";
+    if (img && img.getAttribute("src") !== src) img.setAttribute("src", src);
+
+    var detail = $("heroDetail");
+    if (killed) setText(detail, "AI stopped. Unlock below with your PIN if one is set.");
+    else if (heldN) setText(detail, heldN === 1 ? "1 action is waiting for your decision" : heldN + " actions are waiting for your decision");
+    else if (latest){
+      var t = latest.querySelector(".t"), lat = latest.querySelector(".lat");
+      setText(detail, "Latest: " + (t ? t.textContent : "") + (lat ? "  ·  " + lat.textContent : ""));
+    } else setText(detail, "Watching every action your AI takes");
+    if (latest && detail) detail.title = detail.textContent;
+
+    if (hero !== lastHero){
+      if ((hero === "hold" || hero === "killed") && lastHero){
+        var h = $("hero"); h.classList.remove("shake"); void h.offsetWidth; h.classList.add("shake");
+      }
+      lastHero = hero;
+    }
+    applyFilter();
+  }
+  var filter = "all";
+  function applyFilter(){
+    document.querySelectorAll("#rows .row").forEach(function(r){
+      var v = r.getAttribute("data-v");
+      var held = v === "HOLD" || v === "BLOCKED";
+      r.style.display = (filter === "held" && !held) ? "none" : "";
+    });
+  }
+  var fl = $("logFilters");
+  if (fl) fl.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-f]"); if (!b) return;
+    filter = b.getAttribute("data-f");
+    fl.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    applyFilter();
+  });
+  if ($("copyLog")) $("copyLog").addEventListener("click", function(){
+    var lines = [];
+    document.querySelectorAll("#rows .row").forEach(function(r){
+      if (r.style.display === "none") return;
+      var t = r.querySelector(".t"), s = r.querySelector(".s"), v = r.querySelector(".vd"), l = r.querySelector(".lat");
+      lines.push([v ? v.textContent : "", t ? t.textContent : "", s ? s.textContent : "", l ? l.textContent : ""].join(" | "));
+    });
+    var text = lines.join("\n") || "No events";
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function(){
+      $("copyLog").textContent = "Copied"; setTimeout(function(){ $("copyLog").textContent = "Copy"; }, 1400);
+    }, function(){});
+  });
+
+  var queued = false;
+  function queue(){ if (queued) return; queued = true; setTimeout(function(){ queued = false; refreshHero(); }, 30); }
+  if (window.MutationObserver){
+    new MutationObserver(queue).observe(document.body, {attributes:true, attributeFilter:["class"]});
+    ["rows","pending","status","killSwitch"].forEach(function(id){ var el = $(id); if (el) new MutationObserver(queue).observe(el, {childList:true, subtree:true, attributes:true, characterData:true}); });
+  }
+  setInterval(refreshHero, 1000);
+  show("status");
+  refreshHero();
+})();
+</script>
+
+<script>
+(function(){
+  document.querySelectorAll(".pin-open").forEach(function(b){
+    b.addEventListener("click", function(){
+      var tab = document.querySelector('.tab[data-tab="settings"]');
+      if (tab) tab.click();
+      var help = document.getElementById("pinHelp");
+      if (help) help.scrollIntoView({block:"start"});
+    });
+  });
+  var copy = document.getElementById("pinCopy");
+  if (copy) copy.addEventListener("click", function(){
+    var code = document.getElementById("pinCommand");
+    function done(){ copy.textContent = "Copied"; setTimeout(function(){ copy.textContent = "Copy"; }, 1400); }
+    function fallback(){
+      var range = document.createRange(); range.selectNodeContents(code);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      try { if (document.execCommand("copy")) done(); } catch(e) {}
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.textContent).then(done, fallback);
+    else fallback();
+  });
+})();
+</script>
+</body>
+</html>

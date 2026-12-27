@@ -35,3 +35,31 @@ jobs:
 
       - name: Build release binaries
         run: cargo build --release --offline
+
+      - name: Package the crates.io crate
+        run: |
+          cargo package --list --offline -p beacon-firewall
+          cargo package --offline -p beacon-firewall
+
+  packages:
+    name: npm and pypi package checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Test the npm package
+        working-directory: packages/npm
+        run: |
+          npm test
+          npm pack --dry-run
+
+      - name: Test the PyPI package
+        run: |
+          python3 -m unittest discover -s packages/pypi/tests -v
+          python3 -m pip wheel ./packages/pypi --no-deps -w /tmp/beacon-firewall-wheel

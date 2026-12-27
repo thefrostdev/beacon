@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeSubmitPrompt": [
+      {
+        "command": "python3 .cursor/hooks/beacon_hook.py cursor"
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "python3 .cursor/hooks/beacon_hook.py cursor",
+        "failClosed": true
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "python3 .cursor/hooks/beacon_hook.py cursor"
+      }
+    ]
+  }
+}
