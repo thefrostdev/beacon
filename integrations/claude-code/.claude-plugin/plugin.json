@@ -1,0 +1,26 @@
+{
+  "name": "beacon-firewall",
+  "displayName": "Beacon Firewall",
+  "version": "0.19.2",
+  "description": "Offline AI agent firewall hooks for Claude Code. Checks each tool call with the local beacon-core binary and holds secret reads, exfiltration, and destructive commands.",
+  "author": {
+    "name": "Beacon Firewall",
+    "email": "contact@beaconfirewall.com",
+    "url": "https://beaconfirewall.com"
+  },
+  "homepage": "https://beaconfirewall.com",
+  "repository": "https://github.com/thefrostdev/beacon",
+  "license": "MIT",
+  "keywords": [
+    "beacon",
+    "firewall",
+    "security",
+    "prompt-injection",
+    "mcp",
+    "hooks"
+  ],
+  "icon": "./assets/logo.png",
+  "documentationUrl": "https://beaconfirewall.com/guides/claude-code",
+  "supportUrl": "https://github.com/thefrostdev/beacon",
+  "defaultEnabled": true
+}

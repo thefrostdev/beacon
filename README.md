@@ -327,7 +327,30 @@ steps:
 
 The same SARIF file can be produced from the CLI with `beacon-core check-jsonl actions.jsonl --format sarif`.
 
-**Coding agents:** setup guides for [Claude Code](https://beaconfirewall.com/guides/claude-code), [Cursor](https://beaconfirewall.com/guides/cursor), [Codex](https://beaconfirewall.com/guides/codex), [Gemini CLI](https://beaconfirewall.com/guides/gemini-cli), [Goose](https://beaconfirewall.com/guides/goose) and [Qwen Code](https://beaconfirewall.com/guides/qwen-code) add a small hook that calls `beacon-core`. Drop-in templates live in [`integrations/`](integrations/).
+## Protected by Beacon
+
+Show that this repository scans agent tool calls with Beacon Firewall.
+
+```md
+[![Protected by Beacon](https://img.shields.io/badge/Protected%20by-Beacon-FF4D00?style=flat-square)](https://github.com/thefrostdev/beacon)
+```
+
+Drop Beacon into CI in seconds. Save this as `.github/workflows/beacon.yml` and add an `actions.jsonl` file of tool calls:
+
+```yaml
+name: Beacon Firewall
+on: [push, pull_request]
+permissions: { contents: read, security-events: write }
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: thefrostdev/beacon@v0
+        with: { input-file: actions.jsonl, mode: balanced, format: sarif, upload-sarif: "true" }
+```
+
+**Coding agents:** setup guides for [Claude Code](https://beaconfirewall.com/guides/claude-code), [Cursor](https://beaconfirewall.com/guides/cursor), [Codex](https://beaconfirewall.com/guides/codex), [Gemini CLI](https://beaconfirewall.com/guides/gemini-cli), [Goose](https://beaconfirewall.com/guides/goose) and [Qwen Code](https://beaconfirewall.com/guides/qwen-code) add a small hook that calls `beacon-core`. Drop-in templates live in [`integrations/`](integrations/). Claude Code and Cursor plugin manifests are in [`integrations/claude-code/`](integrations/claude-code/) and [`integrations/cursor/`](integrations/cursor/).
 
 ## Contributing
 

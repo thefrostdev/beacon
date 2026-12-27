@@ -10,11 +10,12 @@ under the MIT License, and commercial licences are available in
 
 | Folder | What it sets up |
 |---|---|
-| [claude-code](claude-code/) | Claude Code hooks |
-| [cursor](cursor/) | Cursor hooks |
+| [claude-code](claude-code/) | Claude Code hooks and plugin manifest |
+| [cursor](cursor/) | Cursor hooks and plugin manifest |
 | [codex](codex/) | OpenAI Codex CLI hooks |
 | [mcp-wrapper](mcp-wrapper/) | A stdio MCP wrapper that checks `tools/call` with `beacon-core` |
 | [custom-agent-template](custom-agent-template/) | A runnable starter for wrapping your own agent, with optional custom rules |
+| [inspect-ai](inspect-ai/) | Inspect AI approver backed by `beacon-core` |
 | [hooks](hooks/) | The shared hook scripts used by the agent setups |
 
 Each agent setup calls the same hook, which runs:

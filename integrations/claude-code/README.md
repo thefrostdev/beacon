@@ -3,6 +3,22 @@
 Put Beacon in front of Claude Code tool calls. The hook runs before each tool
 call and asks `beacon-core` for a verdict.
 
+This folder is also the Claude Code plugin. The plugin manifest is
+[`.claude-plugin/plugin.json`](.claude-plugin/plugin.json). Plugin hooks live in
+[`hooks/hooks.json`](hooks/hooks.json) and call the same MIT hook script used by
+the project installer. Install `beacon-core` first. The plugin does not download
+or bundle the engine. Checks stay on the local machine.
+
+## Plugin
+
+From a Claude Code session, load this folder as a plugin, or submit the folder
+`integrations/claude-code` to Anthropic's plugin directory. The plugin needs
+Python 3 and a local `beacon-core` on `PATH`, in `~/.beacon`, or at
+`BEACON_CORE`.
+
+On Windows, keep using the project installer below. The plugin hooks call
+`python3`.
+
 ## Linux
 
 From this folder, after you have unpacked Beacon:
@@ -58,4 +74,4 @@ Logs are under `~/.beacon/hook-sessions/claude-*/beacon-hook.log`.
 
 Full guide: [beaconfirewall.com/guides/claude-code](https://beaconfirewall.com/guides/claude-code)
 
-MIT License. See [../LICENSE](../LICENSE).
+MIT License. See [LICENSE](LICENSE) and [../LICENSE](../LICENSE).

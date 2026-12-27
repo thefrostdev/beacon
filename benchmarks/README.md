@@ -4,6 +4,7 @@ This folder holds the published benchmark data and the scripts that check or re-
 
 | Path | What it is |
 |---|---|
+| `promptfoo/` | Runnable promptfoo guardrail adapter that scores tool calls with local `beacon-core` |
 | `reproduce_competitors.py` | Checks and re-runs the 11-system head-to-head (standard library only for `--verify`) |
 | `competitors/competitor_sweep_v0.17.2.json` | Published results for all 11 systems on the four shared slices, with the Beacon v0.17.2 row (competitor results unchanged from v0.15.0) |
 | `competitors/competitor_sweep_v0.15.0.json` | Earlier v0.15.0 head-to-head results, kept for reference |
