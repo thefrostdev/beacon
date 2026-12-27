@@ -1,0 +1,325 @@
+name: Release Linux and Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and upload Linux and Windows archives to
+        required: false
+        default: v0.19.4
+        type: string
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-x86_64:
+    name: Build Linux x86_64 archive
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Work out the release tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          TAG="${TAG:-v0.19.4}"
+          case "$TAG" in
+            v*) ;;
+            *) TAG="v$TAG" ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Building Linux x86_64 archive for $TAG"
+
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build beacon-core and beacon-app
+        run: cargo build --release --offline --bin beacon-core --bin beacon-app
+
+      - name: Check the binaries run
+        run: |
+          ./target/release/beacon-core --version
+          ./target/release/beacon-app --version
+
+      - name: Package the Linux x86_64 archive
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -eu
+          plat="linux-x86_64"
+          name="beacon-${TAG}-${plat}"
+          mkdir -p dist "stage/$name"
+          cp LICENSE "stage/$name/LICENSE.txt"
+          grep -q "GNU AFFERO GENERAL PUBLIC LICENSE" "stage/$name/LICENSE.txt"
+          cp README.md "stage/$name/README.txt"
+          cp target/release/beacon-core target/release/beacon-app "stage/$name/"
+          chmod 755 "stage/$name/beacon-core" "stage/$name/beacon-app"
+          chmod 644 "stage/$name/LICENSE.txt" "stage/$name/README.txt"
+          tar -czf "dist/$name.tar.gz" -C stage "$name"
+          ls -l dist
+          tar -tzvf "dist/$name.tar.gz"
+
+      - name: Compute SHA-256 sum
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -eu
+          cd dist
+          sha256sum "beacon-${TAG}-linux-x86_64.tar.gz" | tee "beacon-${TAG}-linux-x86_64.tar.gz.sha256"
+          cat "beacon-${TAG}-linux-x86_64.tar.gz.sha256"
+
+      - name: Upload the Linux x86_64 archive to the release
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -eu
+          gh release view "$TAG" >/dev/null
+          gh release upload "$TAG" "dist/beacon-${TAG}-linux-x86_64.tar.gz" --clobber
+
+      - name: Upload the SHA-256 line as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sha256-linux-x86_64
+          path: dist/*.sha256
+          if-no-files-found: error
+
+  build-linux-aarch64:
+    name: Build Linux aarch64 archive
+    runs-on: ubuntu-24.04-arm
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Work out the release tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          TAG="${TAG:-v0.19.4}"
+          case "$TAG" in
+            v*) ;;
+            *) TAG="v$TAG" ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Building Linux aarch64 archive for $TAG"
+
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build beacon-core and beacon-app
+        run: cargo build --release --offline --bin beacon-core --bin beacon-app
+
+      - name: Check the binaries run
+        run: |
+          ./target/release/beacon-core --version
+          ./target/release/beacon-app --version
+
+      - name: Package the Linux aarch64 archive
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -eu
+          plat="linux-aarch64"
+          name="beacon-${TAG}-${plat}"
+          mkdir -p dist "stage/$name"
+          cp LICENSE "stage/$name/LICENSE.txt"
+          grep -q "GNU AFFERO GENERAL PUBLIC LICENSE" "stage/$name/LICENSE.txt"
+          cp README.md "stage/$name/README.txt"
+          cp target/release/beacon-core target/release/beacon-app "stage/$name/"
+          chmod 755 "stage/$name/beacon-core" "stage/$name/beacon-app"
+          chmod 644 "stage/$name/LICENSE.txt" "stage/$name/README.txt"
+          tar -czf "dist/$name.tar.gz" -C stage "$name"
+          ls -l dist
+          tar -tzvf "dist/$name.tar.gz"
+
+      - name: Compute SHA-256 sum
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -eu
+          cd dist
+          sha256sum "beacon-${TAG}-linux-aarch64.tar.gz" | tee "beacon-${TAG}-linux-aarch64.tar.gz.sha256"
+          cat "beacon-${TAG}-linux-aarch64.tar.gz.sha256"
+
+      - name: Upload the Linux aarch64 archive to the release
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -eu
+          gh release view "$TAG" >/dev/null
+          gh release upload "$TAG" "dist/beacon-${TAG}-linux-aarch64.tar.gz" --clobber
+
+      - name: Upload the SHA-256 line as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sha256-linux-aarch64
+          path: dist/*.sha256
+          if-no-files-found: error
+
+  build-windows-x86_64:
+    name: Build Windows x86_64 archive
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Work out the release tag
+        id: tag
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          TAG="${TAG:-v0.19.4}"
+          case "$TAG" in
+            v*) ;;
+            *) TAG="v$TAG" ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Building Windows x86_64 archive for $TAG"
+
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build beacon-core and beacon-app
+        run: cargo build --release --offline --bin beacon-core --bin beacon-app
+
+      - name: Check the binaries run
+        shell: bash
+        run: |
+          ./target/release/beacon-core.exe --version
+          ./target/release/beacon-app.exe --version
+
+      - name: Package the Windows x86_64 archive
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -eu
+          plat="windows-x86_64"
+          name="beacon-${TAG}-${plat}"
+          mkdir -p dist "stage/$name"
+          cp LICENSE "stage/$name/LICENSE.txt"
+          grep -q "GNU AFFERO GENERAL PUBLIC LICENSE" "stage/$name/LICENSE.txt"
+          cp README.md "stage/$name/README.txt"
+          cp target/release/beacon-core.exe target/release/beacon-app.exe "stage/$name/"
+          tar.exe -a -cf "dist/$name.zip" -C stage "$name"
+          ls -l dist
+          tar.exe -tf "dist/$name.zip"
+
+      - name: Compute SHA-256 sum
+        shell: pwsh
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $file = "beacon-$env:TAG-windows-x86_64.zip"
+          $hash = (Get-FileHash -Algorithm SHA256 -Path (Join-Path "dist" $file)).Hash.ToLowerInvariant()
+          $line = "$hash  $file"
+          $utf8 = New-Object System.Text.UTF8Encoding $false
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "dist\$file.sha256"), "$line`n", $utf8)
+          Write-Host $line
+
+      - name: Upload the Windows x86_64 archive to the release
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -eu
+          gh release view "$TAG" >/dev/null
+          gh release upload "$TAG" "dist/beacon-${TAG}-windows-x86_64.zip" --clobber
+
+      - name: Upload the SHA-256 line as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sha256-windows-x86_64
+          path: dist/*.sha256
+          if-no-files-found: error
+
+  update-checksums:
+    name: Update SHA256SUMS.txt
+    needs: [build-linux-x86_64, build-linux-aarch64, build-windows-x86_64]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Work out the release tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          TAG="${TAG:-v0.19.4}"
+          case "$TAG" in
+            v*) ;;
+            *) TAG="v$TAG" ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Updating SHA256SUMS.txt for $TAG"
+
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+
+      - name: Download the SHA-256 artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sha256-*
+          path: sha256-artifacts
+          merge-multiple: true
+
+      - name: Merge Linux and Windows sums into SHA256SUMS.txt
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -eu
+          mkdir -p sums
+          ls -l sha256-artifacts
+          cat sha256-artifacts/*.sha256
+          if gh release download "$TAG" --pattern SHA256SUMS.txt --dir sums --clobber; then
+            grep -Ev -- '-linux-x86_64\.tar\.gz|-linux-aarch64\.tar\.gz|-windows-x86_64\.zip' sums/SHA256SUMS.txt > sums/new.txt || true
+          else
+            : > sums/new.txt
+          fi
+          cat sha256-artifacts/*.sha256 >> sums/new.txt
+          grep -v '^[[:space:]]*$' sums/new.txt | LC_ALL=C sort -k2 > sums/SHA256SUMS.txt
+          echo "SHA256SUMS.txt for $TAG:"
+          cat sums/SHA256SUMS.txt
+          gh release upload "$TAG" sums/SHA256SUMS.txt --clobber
