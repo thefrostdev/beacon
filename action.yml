@@ -41,7 +41,7 @@ inputs:
   image:
     description: Container image that provides beacon-core.
     required: false
-    default: ghcr.io/thefrostdev/beacon:v0.19.4
+    default: ghcr.io/thefrostdev/beacon:v0.20.0
 
 outputs:
   exit-code:

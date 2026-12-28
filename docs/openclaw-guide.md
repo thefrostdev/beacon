@@ -14,7 +14,7 @@ Related pages: [advisory coverage](advisory-coverage.md), [Break Beacon challeng
 - Beacon does not ship a dedicated OpenClaw plugin. The shared hook in [`integrations/hooks/beacon_hook.py`](../integrations/hooks/beacon_hook.py) currently accepts `claude`, `cursor`, `codex`, `gemini`, `goose`, and `qwen`.
 - Remote MCP servers that OpenClaw reaches over HTTP or SSE are outside the stdio wrapper.
 
-`beacon.lock` commands landed on `main` after the v0.19.4 GitHub Release. After install, run `beacon-core lock --help`. If that command is missing, build from current `main` as shown in Step 1.
+The published v0.20.0 installers include `beacon.lock` MCP tool pinning, Self-Protection (`SELF_PROTECT_*` anti-tampering rules), and the one-click Windows installer `beacon-v0.20.0-windows-x86_64-setup.exe`. After install, run `beacon-core lock --help` to confirm pinning is available.
 
 ## Step 1: Install Beacon
 
@@ -26,7 +26,7 @@ Linux and macOS:
 curl -fsSL https://raw.githubusercontent.com/thefrostdev/beacon/main/install.sh | sh
 ```
 
-This writes `beacon-core` to `~/.local/bin`. Optional pins: `BEACON_VERSION=v0.19.4` or `install.sh --version v0.19.4`. Optional folder: `BEACON_INSTALL_DIR`.
+This writes `beacon-core` to `~/.local/bin`. Optional pins: `BEACON_VERSION=v0.20.0` or `install.sh --version v0.20.0`. Optional folder: `BEACON_INSTALL_DIR`.
 
 Windows PowerShell:
 
@@ -34,7 +34,7 @@ Windows PowerShell:
 irm https://raw.githubusercontent.com/thefrostdev/beacon/main/install.ps1 | iex
 ```
 
-This writes `beacon-core.exe` to `%LOCALAPPDATA%\Beacon\bin`. Optional pin: `-Version v0.19.4`.
+This writes `beacon-core.exe` to `%LOCALAPPDATA%\Beacon\bin`. Optional pin: `-Version v0.20.0`. Windows users can also run the one-click installer [beacon-v0.20.0-windows-x86_64-setup.exe](https://github.com/thefrostdev/beacon/releases/download/v0.20.0/beacon-v0.20.0-windows-x86_64-setup.exe).
 
 macOS and Linux with Homebrew:
 
@@ -55,7 +55,7 @@ If `~/.local/bin` is not on `PATH` yet:
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-To use `beacon.lock` on current `main` before the next release:
+To build from source instead of using a published installer:
 
 ```bash
 git clone https://github.com/thefrostdev/beacon.git && cd beacon
@@ -74,7 +74,7 @@ beacon-core lock filter <listing.json|-> [--lock beacon.lock]
 
 ## Step 2: Wrap OpenClaw MCP servers and shell tools
 
-The MCP wrapper uses the Python standard library only (Python 3.8 or newer). Download it from current `main` so `--lock` is available:
+The MCP wrapper uses the Python standard library only (Python 3.8 or newer). Download it from current `main`:
 
 ```bash
 mkdir -p ~/.beacon
