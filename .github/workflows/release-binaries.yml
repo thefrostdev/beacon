@@ -315,6 +315,10 @@ jobs:
             }
           }
           New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+          if (-not (Test-Path -LiteralPath "installer\beacon-setup.iss")) {
+            git fetch --no-tags --depth=1 origin main
+            git checkout FETCH_HEAD -- installer/beacon-setup.iss
+          }
           & $env:ISCC "/DMyAppVersion=$($env:VERSION)" "/DSourceDir=$sourceDir" "/DOutputDir=$outputDir" "installer\beacon-setup.iss"
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
