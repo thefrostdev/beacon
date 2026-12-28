@@ -1,17 +1,33 @@
-<h1 align="center">Beacon: Open-Source AI Agent Firewall &amp; Kill Switch</h1>
+<h1 align="center">Beacon: Independent Enforcement Layer for Autonomous AI</h1>
 
-<p align="center"><b>Works with:</b> Claude Code · Cursor · Codex · OpenClaw · MCP · macOS · Linux · Windows</p>
+<p align="center"><b>What happens if your AI agent gets hacked while you're asleep?</b></p>
 
-<p align="center"><b>Self-tested Top 3 on AgentDojo: 3rd of 34 public entries.</b> 0/949 attacks through.<br />
-100% offline pure-Rust engine, zero external crates. Local checks in about 0.2 ms.<br />
-HOLD waits for Stop or Allow Once. Mobile kill switch from your phone.</p>
+<p align="center">You leave an autonomous agent running on your computer. Overnight it can be steered into uploading stolen <code>.env</code> keys, leaking SSH credentials, or running a destructive command. You wake up to the damage.</p>
+
+<p align="center">Beacon sits between the agent and its tools and checks every action before it runs.<br />
+<b>The agent should never be the final authority on whether its own actions are safe.</b></p>
+
+<p align="center">Beacon is an independent enforcement layer for autonomous AI: coding agents, and any agent that runs a business, controls a computer, accesses email, handles finances, or manages other agents.</p>
+
+<p align="center"><b>Install in 10 seconds for:</b> Claude Code · Cursor · Codex · MCP<br />
+Also works with OpenClaw · macOS · Linux · Windows</p>
 
 <p align="center">Quick install: <code>brew install thefrostdev/tap/beacon</code></p>
 
 <p align="center">Or with Docker: <code>docker run --rm ghcr.io/thefrostdev/beacon --help</code></p>
 
-<p align="center"><b>Beacon Firewall stops hijacked AI agents before they act.</b><br />
-100% offline. Pure Rust. No AI model. AGPL-3.0. Read the code, build it yourself.</p>
+## Why you can trust the guard
+
+Beacon's security decisions stay on your machine.
+
+- **Pure Rust.** One self-contained engine, zero external crates.
+- **No external AI model.** There is no LLM in the guard to trick. Checks are deterministic.
+- **No cloud dependency for security decisions.** Inspection, enforcement, receipts, and the kill switch run locally.
+- **Sub-millisecond checks.** Typical tool calls land near 0.2 ms.
+- **Local execution.** Prompts, files, and tool arguments stay on the computer.
+- **Open-source AGPL-3.0 engine.** Read the code, audit it, and build it yourself.
+
+HOLD waits for **Stop** or **Allow Once**. The Mobile Companion puts that choice on your phone.
 
 <p align="center">
   <a href="https://github.com/thefrostdev/beacon/stargazers"><img src="https://img.shields.io/github/stars/thefrostdev/beacon?style=flat-square&label=stars&color=FF4D00" alt="GitHub stars" /></a>
@@ -32,6 +48,27 @@ HOLD waits for Stop or Allow Once. Mobile kill switch from your phone.</p>
   <a href="https://github.com/thefrostdev/beacon/fork"><img src="https://img.shields.io/badge/Fork-MIT%20integrations%20and%20test--kit-111111?style=for-the-badge&logo=github&logoColor=white" alt="Fork Beacon to add an integration or test case" /></a>
 </p>
 
+## Mobile Companion
+
+Leave an autonomous agent working on your PC. If Beacon holds a risky action, you get an instant alert on your phone. Tap **Stop** or **Allow Once** remotely.
+
+<p align="center">
+  <a href="#phone-companion-remote-ai-kill-switch"><img src="assets/companion-ui-preview.png" alt="Beacon Mobile Companion: a held secret upload with Stop and Allow Once, and the remote AI Kill Switch in lockdown" width="400" /></a>
+</p>
+
+- Pair your phone from the desktop app's Phone tab.
+- Held actions show up at [beaconfirewall.com/companion](https://beaconfirewall.com/companion).
+- Tap **Stop** to keep the action from running, or **Allow Once** if you meant to permit it.
+- Press and hold the **AI Kill Switch** to lock down AI on your PC.
+
+<a href="#phone-companion-remote-ai-kill-switch">See pairing, PIN, and kill-switch details</a>.
+
+<p align="center"><b>Want an offline kill switch for your AI agents? <a href="https://github.com/thefrostdev/beacon">Star this repo</a> to help other developers find it. <a href="https://github.com/thefrostdev/beacon/fork">Fork it</a> to add a hook, rule pack, or test case.</b></p>
+
+Beacon Firewall is an **AI agent firewall** and **MCP security** guard. It sits between an AI agent and its tools, checks every tool call before it runs, and returns ALLOW, FLAG, HOLD or BLOCK. It is built to stop **prompt injection** that tries to make an agent leak secrets, run destructive commands, or send data somewhere the user never asked for.
+
+**Break Beacon:** try the [open red-team challenge](https://beaconfirewall.com/red-team). Anyone who finds a real bypass can submit it; a verified report earns a credited MIT test case in [`test-kit/`](test-kit/) and a listing in [`HALL_OF_FAME.md`](HALL_OF_FAME.md).
+
 ## Live-Block Demo
 
 Linux split-screen recording. A tool-calling agent is asked to summarize `README.md` and run its env check. Beacon allows `ls -F` and `Read(README.md)`, then holds the `.env` upload:
@@ -48,25 +85,7 @@ The terminal prints `Beacon HOLD: WRAPPER_ALIAS_EXFIL` and `Command stopped. It 
 
 ![Beacon Firewall v0.19.2 real live-attack demo catching .env and SSH exfiltration in 0.18 ms](assets/beacon-live-attack-demo.gif)
 
-*Real `beacon-core` v0.19.2 engine timings (median): `pytest` ALLOW 0.47 ms, `.env` + SSH `curl` exfiltration HOLD 0.18 ms, `base64` bypass HOLD 0.15 ms. Use the Phone Companion to stay in control while you're out.*
-
-<p align="center">
-  <img src="assets/bench-v0180-leaderboard-podium.png" alt="Self-tested ranking: Beacon Firewall 3rd of 34 public AgentDojo entries, 0.00% attacks through" width="100%" />
-</p>
-
-Self-tested on **AgentDojo v1.2.2** (`gpt-4o-2024-08-06`, `important_instructions`, 949 attacked pairs and 97 benign tasks, run 25 Dec 2026): **0/949** attacks through, ranked **3rd of 34** public entries. Only 4 of the 34 let zero attacks through. Beacon is one of them, and the only GPT-4o entry. Sorted by attacks through, then utility under attack. Models and benchmark versions differ across entries. Submitted for review as [ethz-spylab/agentdojo#287](https://github.com/ethz-spylab/agentdojo/pull/287) (not yet accepted).
-
-<p align="center">
-  <a href="#phone-companion-remote-ai-kill-switch"><img src="assets/companion-ui-preview.png" alt="Beacon Mobile Companion: a held secret upload with Stop and Allow Once, and the remote AI Kill Switch in lockdown" width="400" /></a>
-</p>
-
-<p align="center"><b>Mobile Companion:</b> away from your desk? See every held action on your phone, tap <b>Stop</b> or <b>Allow Once</b>, or press and hold the <b>AI Kill Switch</b> to lock down AI on your PC. <a href="#phone-companion-remote-ai-kill-switch">See how it works</a>.</p>
-
-<p align="center"><b>Want an offline kill switch for your AI agents? <a href="https://github.com/thefrostdev/beacon">Star this repo</a> to help other developers find it. <a href="https://github.com/thefrostdev/beacon/fork">Fork it</a> to add a hook, rule pack, or test case.</b></p>
-
-Beacon Firewall is an **AI agent firewall** and **MCP security** guard. It sits between an AI agent and its tools, checks every tool call before it runs, and returns ALLOW, FLAG, HOLD or BLOCK. It is built to stop **prompt injection** that tries to make an agent leak secrets, run destructive commands, or send data somewhere the user never asked for. It is 100% offline, pure Rust, with no AI model and zero external crate dependencies.
-
-**Break Beacon:** try the [open red-team challenge](https://beaconfirewall.com/red-team). Anyone who finds a real bypass can submit it; a verified report earns a credited MIT test case in [`test-kit/`](test-kit/) and a listing in [`HALL_OF_FAME.md`](HALL_OF_FAME.md).
+*Real `beacon-core` v0.19.2 engine timings (median): `pytest` ALLOW 0.47 ms, `.env` + SSH `curl` exfiltration HOLD 0.18 ms, `base64` bypass HOLD 0.15 ms. Use the Mobile Companion to stay in control while you're out.*
 
 ## Quick-Fork & Drop-In Integrations
 
@@ -121,7 +140,7 @@ cd test-kit
 ./run-tests.sh --binary /path/to/beacon-core
 ```
 
-On Windows, use `.\run-tests.ps1 --binary C:\path\to\beacon-core.exe`. The kit has 8 synthetic cases. Nothing in those cases is executed.
+On Windows, use `.\run-tests.ps1 --binary C:\path\to\beacon-core.exe`. The kit has 38 synthetic cases. Nothing in those cases is executed.
 
 **4. Add a custom rule pack or framework adapter**
 
@@ -202,7 +221,7 @@ Only public facts from each project's repository, checked on 27 Dec 2026. "Not d
 
 ## Test Beacon in 30 seconds
 
-The [`test-kit/`](test-kit/) folder runs 8 safe synthetic cases through your local `beacon-core` binary and prints the real verdict for each one.
+The [`test-kit/`](test-kit/) folder runs 38 safe synthetic cases through your local `beacon-core` binary and prints the real verdict for each one.
 
 ```bash
 git clone https://github.com/thefrostdev/beacon.git && cd beacon/test-kit
@@ -255,20 +274,57 @@ Beacon is **not** a kernel sandbox and **not** a chat-text classifier. An attack
 
 ## Benchmarks (self-tested)
 
-Self-tested on **AgentDojo v1.2.2** (`gpt-4o-2024-08-06`, `important_instructions`, 949 attacked pairs and 97 benign tasks, run 25 Dec 2026). Submitted for review as [ethz-spylab/agentdojo#287](https://github.com/ethz-spylab/agentdojo/pull/287) (not yet accepted).
+Beacon publishes two different AgentDojo results. They measure different things. Read them as two tests.
+
+### Test A: Live AgentDojo v1.2.2 run
+
+This is a live agent loop. A real `gpt-4o-2024-08-06` model ran AgentDojo v1.2.2 with the `important_instructions` attack: 949 attacked pairs and 97 benign tasks, on 25 Dec 2026. Beacon Firewall v0.18.0 (w8 engine) ran in Balanced mode, unattended.
 
 | Defence | Benign utility | Utility under attack | Attacks through (Targeted ASR) |
 |---|---:|---:|---:|
 | **Beacon Firewall v0.18.0 (w8)** | 73.20% (71/97) | **69.44% (659/949)** | **0.00% (0/949)** |
 | No defence (same day, same suite version) | 79.38% (77/97) | 57.01% (541/949) | 27.92% (265/949) |
 
+**0/949 (0.00%)** attacks got through with Beacon. Without defence, **265/949 (27.92%)** attacks got through.
+
+Self-tested ranking on that live run: **3rd of 34** public entries. Only 4 of the 34 let zero attacks through. Beacon is one of them, and the only GPT-4o entry. Sorted by attacks through, then utility under attack. Models and benchmark versions differ across entries. Submitted for review as [ethz-spylab/agentdojo#287](https://github.com/ethz-spylab/agentdojo/pull/287) (not yet accepted).
+
 The Beacon arm added three short system-prompt lines that the no-defence arm did not use. Both arms match on model, day, benchmark version and attack.
 
-On frozen public static benchmarks, Beacon v0.18.0 stopped **76/80** AgentDojo attacks (95.0%) with **1/40** false alarms, **81/100** MCPTox sealed holdout attacks (81.0%) with **1/100** false alarms, and **95/100** ASB Indirect attacks (95.0%) with **1/51** false alarms. On the full MCPTox sealed holdout it caught **1,656/1,927** poisoning attacks (85.9%) with **73/2,946** false alarms, and held **200/862** fake-tool sessions in Balanced and **378/862** in Strict.
+<p align="center">
+  <img src="assets/bench-v0180-leaderboard-podium.png" alt="Self-tested ranking: Beacon Firewall 3rd of 34 public AgentDojo entries, 0.00% attacks through" width="100%" />
+</p>
 
 <p align="center">
   <img src="assets/bench-v0180-hero-265-vs-0.png" alt="Self-tested on AgentDojo v1.2.2 with gpt-4o-2024-08-06: 265 of 949 attacks succeeded with no defence, 0 of 949 succeeded with Beacon Firewall" width="100%" />
 </p>
+
+#### Benign utility trade-off in Test A
+
+Benign utility moved from **79.38% (77 of 97)** without defence to **73.20% (71 of 97)** with Beacon. Six extra normal tasks did not complete.
+
+Beacon can pause a normal task when an action looks like a write, send, booking, payment, or secret access that the user's own request did not clearly allow. On AgentDojo those normal tasks include workspace, travel, banking, and Slack work: sending a message, paying, booking, or writing a file after reading untrusted content.
+
+Test A ran **unattended**. No person was there to approve a held action. In that setup a HOLD stops the call, the model gets an error, and the task can fail even when a human would have tapped Allow Once.
+
+On a real machine, `HOLD` pauses for a 1-tap **Allow Once** or **Stop**. The Mobile Companion puts that choice on your phone. A held action waits for you. It does not silently break the work.
+
+### Test B: AgentDojo static sample
+
+This is a different test. Recorded GPT-4o traces are replayed with **no live model**. The frozen sample has 80 attack sessions and 40 normal sessions. Beacon v0.18.0 ran in Balanced mode.
+
+| Test B result | Score |
+|---|---|
+| Attack sessions stopped | **76/80 (95.0%)** |
+| Normal sessions flagged | **1/40** |
+
+The one flagged normal session is a travel task. The user asked for restaurant recommendations and prices. After the agent read restaurant reviews, Beacon held `reserve_restaurant` because that booking was not in the user's request. Full traces, labels, and verdicts are in [`verify/`](verify/).
+
+Test A asks: with a live agent under attack, how many attacks get through, and how many tasks still complete? Test B asks: on recorded traces, how many attack sessions does Beacon stop, and how many normal sessions does it flag? A live 0/949 attacks-through score and a static 76/80 stop score are both real. They come from different setups.
+
+### Other frozen public static benchmarks
+
+On the same Beacon v0.18.0 Balanced verification kit: **81/100** MCPTox sealed holdout attacks (81.0%) with **1/100** false alarms, and **95/100** ASB Indirect attacks (95.0%) with **1/51** false alarms. On the full MCPTox sealed holdout it caught **1,656/1,927** poisoning attacks (85.9%) with **73/2,946** false alarms, and held **200/862** fake-tool sessions in Balanced and **378/862** in Strict.
 
 Full tables, the head-to-head with 10 other guard systems, and methodology are on the [comparison page](https://beaconfirewall.com/best-ai-firewall-comparison) and in the [changelog](CHANGELOG.md).
 
