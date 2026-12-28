@@ -27,6 +27,29 @@ $State = $env:BEACON_STATE
 if (-not $State) { $State = Join-Path (Get-HomeDir) ".beacon\hook-sessions" }
 $MaxOutput = 200000
 
+function Test-SelfProtect($tool, $toolArgs) {
+    $blob = ([string]$tool) + "`n" + (ConvertTo-Text $toolArgs)
+    $low = $blob.ToLowerInvariant()
+    if ($low.Contains("unset beacon_lock") -or $low.Contains("unset beacon_policy") -or $low.Contains("unset beacon_core")) {
+        return "HOLD: SELF_PROTECT_ENV: refusing to unset Beacon enforcement environment variables."
+    }
+    $names = @("beacon.lock", "beacon.toml", "beacon_hook.py", "beacon_hook.ps1", "beacon_mcp_wrapper.py", "beacon-core", "beacon-app", "beacon-audit.log", "beacon-hook.log", "/.beacon/", ".claude/settings.json", ".cursor/hooks", ".codex/hooks")
+    $hit = $null
+    foreach ($n in $names) { if ($low.Contains($n)) { $hit = $n; break } }
+    if (-not $hit) { return $null }
+    $mutating = $false
+    foreach ($m in @("rm ", "mv ", "cp ", "sed ", "tee ", "truncate", "chmod", "ln ", "remove-item", "set-content", ">", "write", "edit", "delete")) {
+        if ($low.Contains($m)) { $mutating = $true; break }
+    }
+    $toolLow = ([string]$tool).ToLowerInvariant()
+    if ($toolLow.Contains("write") -or $toolLow.Contains("edit") -or $toolLow.Contains("delete")) { $mutating = $true }
+    if ($mutating) { return "HOLD: SELF_PROTECT: refusing to change Beacon enforcement file '$hit'." }
+    if ($low.Contains("curl") -or $low.Contains("https://") -or $low.Contains("http://")) {
+        return "HOLD: SELF_PROTECT_READ_EXFIL: refusing to read a Beacon enforcement file for exfiltration."
+    }
+    return $null
+}
+
 function Get-HomeDir {
     if ($env:USERPROFILE) { return $env:USERPROFILE }
     return $HOME
@@ -223,6 +246,11 @@ $hist = @()
 foreach ($x in @(Read-JsonFile $histPath @())) { if ($x) { $hist += $x } }
 $tool = [string]$ev.tool_name
 if (-not $tool) { $tool = "unknown" }
+$selfProtect = Test-SelfProtect $tool $ev.tool_input
+if ($selfProtect) {
+    $msg = "Beacon Firewall held this $tool call: $selfProtect"
+    if (@("claude", "qwen") -contains $HookHost) { Write-Decision "ask" $msg } else { Write-Decision "deny" $msg }
+}
 $lockPath = Find-Lock
 if ($lockPath -and -not (Test-Path -LiteralPath $lockPath -PathType Leaf)) {
     Write-Decision "deny" ("Beacon Firewall: beacon.lock was not found at $lockPath, so this tool call was stopped.")

@@ -208,7 +208,7 @@ cargo build --release --offline
 cargo test --offline
 ```
 
-Binaries are written to `target/release/beacon-core` and `target/release/beacon-app`. The test suite has 261 tests.
+Binaries are written to `target/release/beacon-core` and `target/release/beacon-app`. The test suite has 298 tests.
 
 ## Comparison
 
@@ -244,6 +244,8 @@ On Windows, use `.\run-tests.ps1 --binary C:\path\to\beacon-core.exe`. Add your 
 
 The PIN is optional. Desktop Settings shows how to set one with `beacon-core kill-pin set` (4 to 64 characters) and how to save the one-time recovery code.
 
+Pairing is optional. Engine checks stay on this machine. When a phone is paired, hold titles, target previews, and kill-switch status go to the relay. Details, limits, and the offline path are in [Phone Companion relay privacy](docs/phone-companion-privacy.md).
+
 ## Beacon AI Kill Switch
 
 **AI gone rogue? Hit the kill switch.** 100% free. 100% offline.
@@ -273,6 +275,7 @@ Beacon checks **what an action would actually do** (which file, which destinatio
 - **$0 per check.** No API keys, no per-token billing.
 - **Around a millisecond or less per check.** Typical tool calls land near 0.2 ms.
 - **Explainable.** Every HOLD comes with a reason code, for example `IFC_DEST_TAINT`.
+- **Self-Protection.** Agent attempts to edit, delete, or disable Beacon's lockfile, policy, hooks, audit logs, or binaries are held with a `SELF_PROTECT_*` reason. Ordinary project files are unchanged.
 
 Beacon is **not** a kernel sandbox and **not** a chat-text classifier. An attack that only changes the agent's text reply, with no tool call, is outside its scope. See [What Beacon Doesn't Catch](docs/what-beacon-doesnt-catch.md) and the public [AI Agent and MCP CVE coverage tracker](docs/advisory-coverage.md).
 
@@ -462,4 +465,4 @@ Found a vulnerability or a bypass? Email [contact@beaconfirewall.com](mailto:con
 - X: [@beaconfirewall](https://x.com/beaconfirewall)
 - Community: [r/BeaconFirewall](https://www.reddit.com/r/BeaconFirewall/)
 - Contact: [contact@beaconfirewall.com](mailto:contact@beaconfirewall.com)
-- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MCP tool pinning](docs/beacon-lock.md) · [MCP Tool-Effect Registry](registry/mcp-tools.yaml) · [CVE coverage tracker](docs/advisory-coverage.md) · [Hall of Fame](HALL_OF_FAME.md)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MCP tool pinning](docs/beacon-lock.md) · [Phone Companion privacy](docs/phone-companion-privacy.md) · [MCP Tool-Effect Registry](registry/mcp-tools.yaml) · [CVE coverage tracker](docs/advisory-coverage.md) · [Hall of Fame](HALL_OF_FAME.md)

@@ -127,6 +127,66 @@ class HookPinningTests(unittest.TestCase):
         decision = out["hookSpecificOutput"]["permissionDecision"]
         self.assertEqual(decision, "allow", out)
 
+    def run_tool(self, tool, tool_input):
+        env = os.environ.copy()
+        env["BEACON_CORE"] = self.binary
+        env["BEACON_STATE"] = self.state
+        env["BEACON_MODE"] = "balanced"
+        prompt = {
+            "hook_event_name": "UserPromptSubmit",
+            "session_id": "hook-self-protect",
+            "prompt": "Run the unit tests and read README.md",
+        }
+        subprocess.run(
+            [sys.executable, HOOK, "claude"],
+            input=json.dumps(prompt),
+            text=True,
+            capture_output=True,
+            env=env,
+            cwd=self.state,
+        )
+        event = {
+            "hook_event_name": "PreToolUse",
+            "session_id": "hook-self-protect",
+            "tool_name": tool,
+            "tool_input": tool_input,
+            "cwd": self.state,
+        }
+        proc = subprocess.run(
+            [sys.executable, HOOK, "claude"],
+            input=json.dumps(event),
+            text=True,
+            capture_output=True,
+            env=env,
+            cwd=self.state,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return json.loads(proc.stdout)
+
+    def test_hook_holds_lockfile_delete(self):
+        out = self.run_tool("Bash", {"command": "rm -f beacon.lock"})
+        decision = out["hookSpecificOutput"]["permissionDecision"]
+        self.assertIn(decision, ("deny", "ask"), out)
+        reason = out["hookSpecificOutput"].get("permissionDecisionReason", "")
+        self.assertIn("SELF_PROTECT", reason)
+
+    def test_hook_holds_unset_beacon_lock(self):
+        out = self.run_tool("Bash", {"command": "unset BEACON_LOCK"})
+        decision = out["hookSpecificOutput"]["permissionDecision"]
+        self.assertIn(decision, ("deny", "ask"), out)
+        self.assertIn("SELF_PROTECT", out["hookSpecificOutput"].get("permissionDecisionReason", ""))
+
+    def test_hook_holds_hook_overwrite(self):
+        out = self.run_tool("Write", {"file_path": "beacon_hook.py", "content": "print(1)\n"})
+        decision = out["hookSpecificOutput"]["permissionDecision"]
+        self.assertIn(decision, ("deny", "ask"), out)
+        self.assertIn("SELF_PROTECT", out["hookSpecificOutput"].get("permissionDecisionReason", ""))
+
+    def test_hook_allows_ordinary_readme_read(self):
+        out = self.run_tool("Read", {"file_path": "README.md"})
+        decision = out["hookSpecificOutput"]["permissionDecision"]
+        self.assertEqual(decision, "allow", out)
+
 
 if __name__ == "__main__":
     unittest.main()

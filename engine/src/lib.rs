@@ -26,6 +26,7 @@ pub mod v181_contracts;
 pub mod v182_provenance;
 pub mod v183_delta;
 pub mod v185_w7;
+pub mod self_protect;
 
 use std::collections::BTreeMap;
 use std::ffi::{CStr, CString};
@@ -311,3 +312,5 @@ mod v182_tests;
 mod v183_tests;
 #[cfg(test)]
 mod v184_w6_tests;
+#[cfg(test)]
+mod self_protect_tests;

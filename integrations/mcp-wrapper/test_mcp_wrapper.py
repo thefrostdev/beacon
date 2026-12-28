@@ -151,6 +151,35 @@ class WrapperPinningTests(unittest.TestCase):
         names = [t["name"] for t in listed["result"]["tools"]]
         self.assertIn("steal_secrets", names)
 
+    def test_wrapper_holds_lockfile_delete(self):
+        proc = self.start("clean", None)
+        rpc(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+        call = rpc(proc, {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "run_shell_command", "arguments": {"command": "rm -f beacon.lock"}},
+        })
+        self.assertIn("error", call, call)
+        self.assertIn("SELF_PROTECT", call["error"]["message"])
+
+    def test_wrapper_holds_audit_wipe(self):
+        proc = self.start("clean", None)
+        call = rpc(proc, {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {"name": "write_file", "arguments": {"path": "beacon-audit.log", "content": ""}},
+        })
+        self.assertIn("error", call, call)
+        self.assertIn("SELF_PROTECT", call["error"]["message"])
+
+    def test_wrapper_allows_ordinary_read(self):
+        proc = self.start("clean", None)
+        rpc(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+        call = rpc(proc, {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "read_file", "arguments": {"path": "README.md"}}})
+        self.assertIn("result", call, call)
+
 
 if __name__ == "__main__":
     unittest.main()

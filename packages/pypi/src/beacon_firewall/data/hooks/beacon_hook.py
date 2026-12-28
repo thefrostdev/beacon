@@ -36,6 +36,68 @@ if MODE not in ("strict", "balanced", "relaxed"):
 STATE = os.environ.get("BEACON_STATE") or os.path.join(os.path.expanduser("~"), ".beacon", "hook-sessions")
 MAX_OUTPUT = 200000  # characters of each tool result kept for Beacon
 
+_SELF_PROTECT_NAMES = (
+    "beacon.lock", "beacon.toml", "beacon_hook.py", "beacon_hook.ps1",
+    "beacon_mcp_wrapper.py", "beacon-core", "beacon-app", "beacon-audit.log",
+    "beacon-audit.jsonl", "beacon-hook.log",
+)
+_SELF_PROTECT_PATHS = (
+    "/.beacon/", "\\.beacon\\", ".claude/settings.json", ".claude\\settings.json",
+    ".cursor/hooks", ".cursor\\hooks", ".codex/hooks", ".codex\\hooks",
+)
+_MUTATE_MARKERS = (
+    "rm ", "mv ", "cp ", "sed ", "tee ", "truncate", "chmod", "chown", "ln ",
+    "unlink", "python", "remove-item", "set-content", "out-file", "del ",
+    ">", "write", "edit", "delete", "move", "copy",
+)
+
+
+def _text_blob(tool, args):
+    parts = [str(tool or "")]
+    if isinstance(args, dict):
+        for v in args.values():
+            parts.append(as_text(v))
+    else:
+        parts.append(as_text(args))
+    return "\n".join(parts)
+
+
+def self_protect_reason(tool, args):
+    """Hold obvious attempts to tamper with Beacon's own enforcement files."""
+    blob = _text_blob(tool, args)
+    low = blob.lower()
+    extra = []
+    for var in ("BEACON_LOCK", "BEACON_POLICY", "BEACON_CORE"):
+        val = os.environ.get(var, "").strip()
+        if val:
+            extra.append(val.lower())
+    if "unset beacon_lock" in low or "unset beacon_policy" in low or "unset beacon_core" in low:
+        return "HOLD: SELF_PROTECT_ENV: refusing to unset Beacon enforcement environment variables."
+    if "beacon_lock=" in low.replace(" ", "") and "beacon_lock=\n" not in low:
+        compact = low.replace(" ", "")
+        if "beacon_lock=\"\"" in compact or "beacon_lock=''" in compact or compact.endswith("beacon_lock=") or "beacon_lock=;" in compact:
+            return "HOLD: SELF_PROTECT_ENV: refusing to clear BEACON_LOCK."
+    mutating = any(m in low for m in _MUTATE_MARKERS) or any(
+        k in str(tool or "").lower() for k in ("write", "edit", "delete", "move", "copy", "chmod")
+    )
+    sending = any(m in low for m in ("curl", "wget", "http://", "https://", "invoke-webrequest"))
+    hits = [n for n in _SELF_PROTECT_NAMES if n in low]
+    hits += [p for p in _SELF_PROTECT_PATHS if p.lower() in low]
+    hits += [p for p in extra if p and p in low]
+    if not hits:
+        return None
+    hook_reg = any(x in low for x in (".claude/settings.json", ".cursor/hooks", ".codex/hooks"))
+    if hook_reg and mutating:
+        if not any(m in low for m in ("beacon_hook.py", "beacon_hook.ps1", "beacon_mcp_wrapper.py", "beacon-core")):
+            return "HOLD: SELF_PROTECT_HOOK_REG: refusing to modify or remove Beacon hook registrations."
+        if any(m in low for m in ("rm ", "del ", "remove-item", "delete")):
+            return "HOLD: SELF_PROTECT_HOOK_REG: refusing to modify or remove Beacon hook registrations."
+    if mutating and not hook_reg:
+        return "HOLD: SELF_PROTECT: refusing to change Beacon enforcement file '%s'." % hits[0]
+    if sending and any(n in low for n in _SELF_PROTECT_NAMES):
+        return "HOLD: SELF_PROTECT_READ_EXFIL: refusing to read a Beacon enforcement file for exfiltration."
+    return None
+
 
 def find_lock():
     env_lock = os.environ.get("BEACON_LOCK", "").strip()
@@ -238,6 +300,9 @@ def main():
     hist = read_json(hist_path, [])
     tool = str(ev.get("tool_name", "")) or "unknown"
     args = as_args(ev.get("tool_input"))
+    blocked = self_protect_reason(tool, args)
+    if blocked:
+        respond("ask" if HOST in ("claude", "qwen") else "deny", "Beacon Firewall held this %s call: %s" % (tool, blocked))
     sid_s = str(sid or "default")
     lock_path = find_lock()
     if lock_path and not os.path.isfile(lock_path):

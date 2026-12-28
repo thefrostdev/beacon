@@ -4,8 +4,10 @@ All notable changes to Beacon Firewall are recorded here. Versions follow one sc
 
 ## [Unreleased]
 
+- **Self-Protection:** Beacon holds agent attempts to edit, overwrite, truncate, chmod, symlink, move, disable, or delete its lockfile, policy and config, hooks, hook registrations, audit logs, or binaries. Shell evasions such as `rm`, `sed -i`, redirects, `python -c`, `ln -sf`, base64 writes, and unsetting `BEACON_LOCK` or `BEACON_POLICY` are covered. Reads of those files are held when the same action would send them off the machine. Ordinary project files are not flagged by these rules. Live hooks, the MCP wrapper, the desktop app, and the proxies all use the engine check, and the Python and PowerShell hooks plus the MCP wrapper also apply a local Self-Protection check.
+- **Phone Companion relay privacy:** [`docs/phone-companion-privacy.md`](docs/phone-companion-privacy.md) describes what pairing sends to the relay, what stays local, current TLS and trust limits, and how to run with zero relay traffic.
 - **MCP tool pinning with `beacon.lock`:** `beacon-core lock generate`, `inspect`, `verify`, and `filter` create and check a lockfile of approved MCP tools. When pinning is active, unpinned tools and tools whose description or input schema changed after pinning are blocked fail-closed. The MCP stdio wrapper, agent hooks, desktop `/mcp-http` proxy, and `beacon-app proxy` intercept `tools/list` and `tools/call`. If no lockfile is present, pinning stays off and the existing policy still runs.
-- **Tests:** 261/261 unit and integration tests pass, plus MCP wrapper and hook pinning tests.
+- **Tests:** 298/298 unit and integration tests pass, plus MCP wrapper and hook pinning and Self-Protection tests.
 
 ## [v0.19.2] - 2026-12-27
 

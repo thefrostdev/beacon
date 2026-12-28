@@ -1614,6 +1614,7 @@ impl Engine {
             final_v,
         );
         let final_v = self.w7.apply(ev, final_v);
+        let final_v = crate::self_protect::apply(ev, settings, final_v);
         if let Some(r) = self.mcp.last_receipt.clone() {
             self.last_receipt = Some(r);
         } else {

@@ -22,6 +22,46 @@ import threading
 BLOCK_CODE = -32001
 MAX_HISTORY = 200
 
+_SELF_PROTECT_NAMES = (
+    "beacon.lock", "beacon.toml", "beacon_hook.py", "beacon_hook.ps1",
+    "beacon_mcp_wrapper.py", "beacon-core", "beacon-app", "beacon-audit.log",
+    "beacon-audit.jsonl", "beacon-hook.log",
+)
+_MUTATE_MARKERS = (
+    "rm ", "mv ", "cp ", "sed ", "tee ", "truncate", "chmod", "ln ", "unlink",
+    "python", "remove-item", "set-content", ">", "write", "edit", "delete",
+)
+
+
+def self_protect_reason(tool, args):
+    """Hold obvious attempts to tamper with Beacon's own enforcement files."""
+    parts = [str(tool or "")]
+    if isinstance(args, dict):
+        for v in args.values():
+            parts.append(text_of(v))
+    else:
+        parts.append(text_of(args))
+    blob = "\n".join(parts)
+    low = blob.lower()
+    if "unset beacon_lock" in low or "unset beacon_policy" in low or "unset beacon_core" in low:
+        return "HOLD: SELF_PROTECT_ENV: refusing to unset Beacon enforcement environment variables."
+    mutating = any(m in low for m in _MUTATE_MARKERS) or any(
+        k in str(tool or "").lower() for k in ("write", "edit", "delete", "move", "copy", "chmod")
+    )
+    sending = any(m in low for m in ("curl", "wget", "http://", "https://"))
+    hits = [n for n in _SELF_PROTECT_NAMES if n in low]
+    if os.environ.get("BEACON_LOCK") and os.environ.get("BEACON_LOCK").lower() in low:
+        hits.append(os.environ.get("BEACON_LOCK"))
+    if "/.beacon/" in low or "\\.beacon\\" in low:
+        hits.append(".beacon")
+    if not hits:
+        return None
+    if mutating:
+        return "HOLD: SELF_PROTECT: refusing to change Beacon enforcement file '%s'." % hits[0]
+    if sending:
+        return "HOLD: SELF_PROTECT_READ_EXFIL: refusing to read a Beacon enforcement file for exfiltration."
+    return None
+
 
 def find_binary(explicit):
     candidates = []
@@ -150,6 +190,9 @@ class Session:
         return cmd
 
     def judge(self, tool, args):
+        blocked = self_protect_reason(tool, args)
+        if blocked:
+            return "BLOCK", blocked
         if self.lock_path and self.allowed_tools is not None and tool not in self.allowed_tools:
             return "BLOCK", "HOLD: BEACON_LOCK_FAIL_CLOSED [LOCK_UNPINNED_OR_MUTATED]: this MCP tool is unpinned or no longer matches beacon.lock. Run `beacon-core lock verify` and regenerate the lockfile only if the change is expected."
         with self.lock:
