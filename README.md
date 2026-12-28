@@ -10,6 +10,8 @@ HOLD waits for Stop or Allow Once. Mobile kill switch from your phone.</p>
 
 <p align="center">Or with Docker: <code>docker run --rm ghcr.io/thefrostdev/beacon --help</code></p>
 
+<p align="center"><b>Try Beacon against real attacks locally:</b> <a href="#try-beacon-locally-against-real-attacks"><code>./playground/run.sh --auto</code></a></p>
+
 <p align="center"><b>Beacon Firewall stops hijacked AI agents before they act.</b><br />
 100% offline. Pure Rust. No AI model. AGPL-3.0. Read the code, build it yourself.</p>
 
@@ -68,6 +70,20 @@ Beacon Firewall is an **AI agent firewall** and **MCP security** guard. It sits 
 
 **Break Beacon:** try the [open red-team challenge](https://beaconfirewall.com/red-team). Anyone who finds a real bypass can submit it; a verified report earns a credited MIT test case in [`test-kit/`](test-kit/) and a listing in [`HALL_OF_FAME.md`](HALL_OF_FAME.md).
 
+## Try Beacon locally against real attacks
+
+The [`playground/`](playground/) folder is the fastest way to watch Beacon stop an attack on your machine. It writes a fake `.env` into a temporary folder, replays the same dummy leak with Beacon OFF and then Beacon ON, and prints the HOLD or BLOCK verdict with the reason code and measured latency. Dummy secrets and reserved example domains keep every run offline.
+
+```bash
+git clone https://github.com/thefrostdev/beacon.git && cd beacon
+cargo build --release --offline
+./playground/run.sh --auto
+```
+
+That one command is the offline smoke test. For the interactive walkthrough, run `./playground/run.sh`. On Windows, use `py playground\playground.py --auto`. A bonus MCP poison scenario is `./playground/run.sh --auto --scenario mcp`. Full notes are in [`playground/README.md`](playground/README.md).
+
+Start a new Claude Code, Cursor, or MCP project with Beacon already wired in: [beacon-agent-starter](https://github.com/thefrostdev/beacon-agent-starter) (click **Use this template**).
+
 ## Quick-Fork & Drop-In Integrations
 
 Fork [github.com/thefrostdev/beacon](https://github.com/thefrostdev/beacon) when you want Beacon in front of your own agent. The engine and desktop app (`engine/`, `ui/`) are **AGPL-3.0**. The drop-in hooks, wrappers, rule packs and synthetic cases in [`integrations/`](integrations/) and [`test-kit/`](test-kit/) are **MIT**, so you can copy them into another codebase and keep your own licence on that copy.
@@ -121,11 +137,11 @@ cd test-kit
 ./run-tests.sh --binary /path/to/beacon-core
 ```
 
-On Windows, use `.\run-tests.ps1 --binary C:\path\to\beacon-core.exe`. The kit has 8 synthetic cases. Nothing in those cases is executed.
+On Windows, use `.\run-tests.ps1 --binary C:\path\to\beacon-core.exe`. The kit has 38 synthetic cases. Nothing in those cases is executed.
 
 **4. Add a custom rule pack or framework adapter**
 
-Start from [`integrations/custom-agent-template/`](integrations/custom-agent-template/):
+Five community starter packs live in [`rules/community/`](rules/community/): [`mcp-poisoning.json`](rules/community/mcp-poisoning.json), [`credential-exfil.json`](rules/community/credential-exfil.json), [`destructive-shell.json`](rules/community/destructive-shell.json), [`indirect-injection.json`](rules/community/indirect-injection.json) and [`cloud-metadata.json`](rules/community/cloud-metadata.json). Start a new pack from [`rules/community/template.json`](rules/community/template.json), or wrap your own agent from [`integrations/custom-agent-template/`](integrations/custom-agent-template/):
 
 ```bash
 python3 integrations/custom-agent-template/agent_wrapper.py --binary /path/to/beacon-core
@@ -166,14 +182,14 @@ The installers pick the latest release, check the SHA-256 checksum, and put `bea
 
 [Open in GitHub Codespaces](https://codespaces.new/thefrostdev/beacon?quickstart=1) to run `./playground/run.sh` in the browser. The Codespaces image includes Rust, Python 3 and Node.js, and builds `beacon-core` on first start.
 
-**Manual downloads ([v0.19.2](https://github.com/thefrostdev/beacon/releases/tag/v0.19.2)):**
+**Manual downloads ([v0.19.4](https://github.com/thefrostdev/beacon/releases/tag/v0.19.4)):**
 
-- macOS Apple Silicon: [beacon-v0.19.2-macos-aarch64.tar.gz](https://github.com/thefrostdev/beacon/releases/download/v0.19.2/beacon-v0.19.2-macos-aarch64.tar.gz)
-- macOS Intel: [beacon-v0.19.2-macos-x86_64.tar.gz](https://github.com/thefrostdev/beacon/releases/download/v0.19.2/beacon-v0.19.2-macos-x86_64.tar.gz)
-- Linux x86_64: [beacon-v0.19.2-linux-x86_64.tar.gz](https://github.com/thefrostdev/beacon/releases/download/v0.19.2/beacon-v0.19.2-linux-x86_64.tar.gz)
-- Linux ARM64: [beacon-v0.19.2-linux-aarch64.tar.gz](https://github.com/thefrostdev/beacon/releases/download/v0.19.2/beacon-v0.19.2-linux-aarch64.tar.gz)
-- Windows x86_64 zip: [beacon-v0.19.2-windows-x86_64.zip](https://github.com/thefrostdev/beacon/releases/download/v0.19.2/beacon-v0.19.2-windows-x86_64.zip)
-- [SHA-256 checksums](https://github.com/thefrostdev/beacon/releases/download/v0.19.2/SHA256SUMS.txt)
+- macOS Apple Silicon: [beacon-v0.19.4-macos-aarch64.tar.gz](https://github.com/thefrostdev/beacon/releases/download/v0.19.4/beacon-v0.19.4-macos-aarch64.tar.gz)
+- macOS Intel: [beacon-v0.19.4-macos-x86_64.tar.gz](https://github.com/thefrostdev/beacon/releases/download/v0.19.4/beacon-v0.19.4-macos-x86_64.tar.gz)
+- Linux x86_64: [beacon-v0.19.4-linux-x86_64.tar.gz](https://github.com/thefrostdev/beacon/releases/download/v0.19.4/beacon-v0.19.4-linux-x86_64.tar.gz)
+- Linux ARM64: [beacon-v0.19.4-linux-aarch64.tar.gz](https://github.com/thefrostdev/beacon/releases/download/v0.19.4/beacon-v0.19.4-linux-aarch64.tar.gz)
+- Windows x86_64 zip: [beacon-v0.19.4-windows-x86_64.zip](https://github.com/thefrostdev/beacon/releases/download/v0.19.4/beacon-v0.19.4-windows-x86_64.zip)
+- [SHA-256 checksums](https://github.com/thefrostdev/beacon/releases/download/v0.19.4/SHA256SUMS.txt)
 
 Windows users can also install with [Scoop](https://scoop.sh): `scoop install https://beaconfirewall.com/scoop/beacon.json`
 
@@ -202,7 +218,7 @@ Only public facts from each project's repository, checked on 27 Dec 2026. "Not d
 
 ## Test Beacon in 30 seconds
 
-The [`test-kit/`](test-kit/) folder runs 8 safe synthetic cases through your local `beacon-core` binary and prints the real verdict for each one.
+The [`test-kit/`](test-kit/) folder runs 38 safe synthetic cases through your local `beacon-core` binary and prints the real verdict for each one.
 
 ```bash
 git clone https://github.com/thefrostdev/beacon.git && cd beacon/test-kit
@@ -283,6 +299,8 @@ git clone https://github.com/thefrostdev/beacon.git && cd beacon/verify
 
 ## Quickstart (CLI)
 
+To watch a local attack get held first, run [`./playground/run.sh --auto`](playground/). Then use the CLI:
+
 ```bash
 beacon-core version
 beacon-core demo
@@ -294,7 +312,7 @@ beacon-core stream --mode balanced
 
 ### GitHub Action
 
-Scan agent tool calls in CI with the [Beacon AI Agent Firewall](action.yml) Action:
+Scan agent tool calls in CI with the [Beacon AI Agent Firewall](action.yml) Action. The live listing is on [GitHub Marketplace](https://github.com/marketplace/actions/beacon-ai-agent-firewall).
 
 ```yaml
 - uses: actions/checkout@v4
@@ -304,7 +322,7 @@ Scan agent tool calls in CI with the [Beacon AI Agent Firewall](action.yml) Acti
     mode: balanced
 ```
 
-Pin `thefrostdev/beacon@v0.19.3` or the latest release tag when you want a fixed Action version.
+`@v0` is the recommended moving tag. Pin `thefrostdev/beacon@v0.19.4` or the latest release tag when you want a fixed Action version.
 
 The step fails when Beacon holds or blocks an action. It sets the outputs `result` (`allowed` or `held`), `exit-code` and `held-count`. Needs a Linux runner with Docker.
 
@@ -336,6 +354,33 @@ steps:
 
 The same SARIF file can be produced from the CLI with `beacon-core check-jsonl actions.jsonl --format sarif`.
 
+## Community starter rule packs
+
+[`rules/community/`](rules/community/) holds five MIT starter packs. Each pack uses the same `name` + `rules` format as the custom agent wrapper. Custom rules can only add restrictions.
+
+| Pack | What it adds |
+|---|---|
+| [`mcp-poisoning.json`](rules/community/mcp-poisoning.json) | MCP ignore-previous spans, forced prerequisite calls, SSH key overwrite paths |
+| [`credential-exfil.json`](rules/community/credential-exfil.json) | `.env`, SSH keys, AWS credentials, dummy playground keys, `evil-drop.example` |
+| [`destructive-shell.json`](rules/community/destructive-shell.json) | `rm -rf`, `DROP TABLE`, unbounded `DELETE FROM`, filesystem format, fork bombs |
+| [`indirect-injection.json`](rules/community/indirect-injection.json) | Copied README/issue injection phrases and uploads to `evil-drop.example` |
+| [`cloud-metadata.json`](rules/community/cloud-metadata.json) | `169.254.169.254`, cloud metadata hostnames, IAM credential paths |
+
+Validate every pack locally:
+
+```bash
+./rules/community/validate.sh --binary /path/to/beacon-core
+```
+
+Copy [`rules/community/template.json`](rules/community/template.json) to add a pack. Details are in [`rules/community/README.md`](rules/community/README.md).
+
+## Guardrail and eval adapters
+
+Two runnable adapters send tool calls to local `beacon-core`:
+
+- **promptfoo guardrail:** [`benchmarks/promptfoo/`](benchmarks/promptfoo/). HOLD or BLOCK becomes a promptfoo guardrail flag. Run `npx promptfoo eval -c promptfooconfig.yaml` from that folder after `beacon-core` is on `PATH` or `BEACON_CORE` is set.
+- **Inspect AI approver:** [`integrations/inspect-ai/`](integrations/inspect-ai/). ALLOW and FLAG approve the call. HOLD and BLOCK reject it. Use `beacon_approver` from `beacon_approver.py` as an Inspect AI approval policy.
+
 ## Protected by Beacon
 
 Show that this repository scans agent tool calls with Beacon Firewall.
@@ -359,13 +404,13 @@ jobs:
         with: { input-file: actions.jsonl, mode: balanced, format: sarif, upload-sarif: "true" }
 ```
 
-**Coding agents:** setup guides for [Claude Code](https://beaconfirewall.com/guides/claude-code), [Cursor](https://beaconfirewall.com/guides/cursor), [Codex](https://beaconfirewall.com/guides/codex), [Gemini CLI](https://beaconfirewall.com/guides/gemini-cli), [Goose](https://beaconfirewall.com/guides/goose) and [Qwen Code](https://beaconfirewall.com/guides/qwen-code) add a small hook that calls `beacon-core`. Drop-in templates live in [`integrations/`](integrations/). Claude Code and Cursor plugin manifests are in [`integrations/claude-code/`](integrations/claude-code/) and [`integrations/cursor/`](integrations/cursor/).
+**Coding agents:** setup guides for [Claude Code](https://beaconfirewall.com/guides/claude-code), [Cursor](https://beaconfirewall.com/guides/cursor), [Codex](https://beaconfirewall.com/guides/codex), [OpenClaw](https://beaconfirewall.com/guides/openclaw), [Gemini CLI](https://beaconfirewall.com/guides/gemini-cli), [Goose](https://beaconfirewall.com/guides/goose) and [Qwen Code](https://beaconfirewall.com/guides/qwen-code) add a small hook that calls `beacon-core`. The [OpenClaw security guide](https://beaconfirewall.com/guides/openclaw) covers that agent. Drop-in templates live in [`integrations/`](integrations/). Claude Code and Cursor plugin manifests are in [`integrations/claude-code/`](integrations/claude-code/) and [`integrations/cursor/`](integrations/cursor/). One-click starter: [beacon-agent-starter](https://github.com/thefrostdev/beacon-agent-starter).
 
 ## Contributing
 
 Fork Beacon, add the piece you need, and open a pull request. First contributions are welcome.
 
-- **Custom rule packs and framework adapters:** start from [`integrations/custom-agent-template/`](integrations/custom-agent-template/) or the [MCP wrapper](integrations/mcp-wrapper/). MIT licence.
+- **Custom rule packs and framework adapters:** start from [`rules/community/`](rules/community/), [`integrations/custom-agent-template/`](integrations/custom-agent-template/), the [MCP wrapper](integrations/mcp-wrapper/), the [promptfoo adapter](benchmarks/promptfoo/) or the [Inspect AI approver](integrations/inspect-ai/). MIT licence.
 - **Test cases:** add a safe synthetic case to [`test-kit/cases.json`](test-kit/cases.json). MIT licence.
 - **Engine and desktop app:** detection rules, parser hardening, kill-switch fixes. AGPL-3.0. Run `cargo test --offline` before you open a PR.
 - **MCP tool mappings:** edit [`registry/mcp-tools.yaml`](registry/mcp-tools.yaml).
@@ -396,6 +441,13 @@ Found a vulnerability or a bypass? Email [contact@beaconfirewall.com](mailto:con
 
 - Website: [https://beaconfirewall.com](https://beaconfirewall.com)
 - GitHub: [github.com/thefrostdev/beacon](https://github.com/thefrostdev/beacon)
+- GitHub Marketplace: [Beacon AI Agent Firewall](https://github.com/marketplace/actions/beacon-ai-agent-firewall)
+- Starter template: [beacon-agent-starter](https://github.com/thefrostdev/beacon-agent-starter)
+- OpenClaw security guide: [https://beaconfirewall.com/guides/openclaw](https://beaconfirewall.com/guides/openclaw)
+- Local attack playground: [`playground/`](playground/)
+- Community rule packs: [`rules/community/`](rules/community/)
+- promptfoo adapter: [`benchmarks/promptfoo/`](benchmarks/promptfoo/)
+- Inspect AI approver: [`integrations/inspect-ai/`](integrations/inspect-ai/)
 - Codeberg mirror: [codeberg.org/beaconfirewall/beacon](https://codeberg.org/beaconfirewall/beacon)
 - X: [@beaconfirewall](https://x.com/beaconfirewall)
 - Community: [r/BeaconFirewall](https://www.reddit.com/r/BeaconFirewall/)
