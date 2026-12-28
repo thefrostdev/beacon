@@ -1,0 +1,138 @@
+name: Windows installer
+
+on:
+  pull_request:
+    paths:
+      - installer/**
+      - .github/workflows/release-binaries.yml
+      - .github/workflows/windows-installer.yml
+      - engine/**
+      - Cargo.toml
+      - Cargo.lock
+      - LICENSE
+      - README.md
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-installer:
+    name: Build Windows x86_64 installer
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build beacon-core and beacon-app
+        run: cargo build --release --offline --bin beacon-core --bin beacon-app
+
+      - name: Check the binaries run
+        shell: bash
+        run: |
+          ./target/release/beacon-core.exe --version
+          ./target/release/beacon-app.exe --version
+
+      - name: Stage installer files
+        id: stage
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $versionLine = Select-String -Path "engine/Cargo.toml" -Pattern '^version = "([^"]+)"' | Select-Object -First 1
+          if (-not $versionLine) {
+            throw "Could not read the crate version from engine/Cargo.toml"
+          }
+          $version = $versionLine.Matches[0].Groups[1].Value
+          $tag = "v$version"
+          $name = "beacon-$tag-windows-x86_64"
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          New-Item -ItemType Directory -Force -Path "stage/$name" | Out-Null
+          Copy-Item -Path "LICENSE" -Destination "stage/$name/LICENSE.txt"
+          $licenseText = Get-Content -Raw -Path "stage/$name/LICENSE.txt"
+          if ($licenseText -notmatch "GNU AFFERO GENERAL PUBLIC LICENSE") {
+            throw "LICENSE.txt is missing the GNU AFFERO GENERAL PUBLIC LICENSE text"
+          }
+          Copy-Item -Path "README.md" -Destination "stage/$name/README.txt"
+          Copy-Item -Path "target/release/beacon-core.exe" -Destination "stage/$name/beacon-core.exe"
+          Copy-Item -Path "target/release/beacon-app.exe" -Destination "stage/$name/beacon-app.exe"
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "version=$version"
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "tag=$tag"
+          Write-Host "Staged $name for installer version $version"
+
+      - name: Locate Inno Setup compiler
+        id: innosetup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $candidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+          if (-not $iscc) {
+            Write-Host "ISCC.exe was not found. Installing Inno Setup with Chocolatey."
+            choco install innosetup -y
+            $iscc = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+            if (-not $iscc) {
+              $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+              if ($cmd) { $iscc = $cmd.Source }
+            }
+          }
+          if (-not $iscc -or -not (Test-Path -LiteralPath $iscc)) {
+            throw "ISCC.exe was not found after checking the runner and installing Inno Setup"
+          }
+          Write-Host "Using Inno Setup compiler: $iscc"
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "path=$iscc"
+
+      - name: Compile the Windows x86_64 installer
+        shell: pwsh
+        env:
+          TAG: ${{ steps.stage.outputs.tag }}
+          VERSION: ${{ steps.stage.outputs.version }}
+          ISCC: ${{ steps.innosetup.outputs.path }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $name = "beacon-$($env:TAG)-windows-x86_64"
+          $sourceDir = Join-Path (Get-Location) "stage\$name"
+          $outputDir = Join-Path (Get-Location) "dist"
+          & $env:ISCC "/DMyAppVersion=$($env:VERSION)" "/DSourceDir=$sourceDir" "/DOutputDir=$outputDir" "installer\beacon-setup.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
+          }
+          $setup = Join-Path $outputDir "beacon-$($env:TAG)-windows-x86_64-setup.exe"
+          if (-not (Test-Path -LiteralPath $setup)) {
+            throw "Inno Setup did not produce $setup"
+          }
+          Get-Item -LiteralPath $setup | Format-List Name, Length, FullName
+
+      - name: Verify the Windows installer is a PE executable
+        shell: pwsh
+        env:
+          TAG: ${{ steps.stage.outputs.tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Join-Path "dist" "beacon-$env:TAG-windows-x86_64-setup.exe"
+          if (-not (Test-Path -LiteralPath $setup)) {
+            throw "Missing installer $setup"
+          }
+          $item = Get-Item -LiteralPath $setup
+          if ($item.Length -le 1MB) {
+            throw "Installer $setup is $($item.Length) bytes; expected more than 1 MB"
+          }
+          $stream = [System.IO.File]::OpenRead($item.FullName)
+          try {
+            $header = New-Object byte[] 2
+            $read = $stream.Read($header, 0, 2)
+          } finally {
+            $stream.Dispose()
+          }
+          if ($read -lt 2 -or $header[0] -ne 0x4D -or $header[1] -ne 0x5A) {
+            throw "Installer $setup does not start with the MZ PE magic bytes"
+          }
+          Write-Host "Verified $setup as a PE executable ($($item.Length) bytes)"
