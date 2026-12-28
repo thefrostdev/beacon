@@ -26,7 +26,7 @@ After the maintainer publishes the package, the same commands work with `pip ins
 | `setup codex` | Copy the Codex hook into `~/.codex` |
 | `hook <host>` | Run the shared MIT hook for `claude`, `cursor`, `codex`, `gemini`, `goose` or `qwen` |
 | `mcp ...` | Run the MIT MCP wrapper in front of a stdio server |
-| `demo`, `check-jsonl`, `stream`, ... | Pass through to `beacon-core` |
+| `demo`, `check-jsonl`, `stream`, `lock`, ... | Pass through to `beacon-core` |
 
 The CLI looks for `beacon-core` through `BEACON_CORE`, `PATH`, `~/.beacon`, and `~/.local/bin`. If the binary is missing, `install` downloads the matching GitHub Release asset and checks `SHA256SUMS.txt`. After install, every check stays on this machine.
 

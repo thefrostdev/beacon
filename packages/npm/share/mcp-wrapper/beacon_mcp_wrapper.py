@@ -3,10 +3,12 @@
 
 Sits between an MCP client and a stdio MCP server. Every tools/call is checked
 by the local beacon-core binary before it is forwarded. HOLD and BLOCK are not
-forwarded. Standard library only. Nothing leaves this machine.
+forwarded. When beacon.lock pinning is active, tools/list responses are filtered
+and unpinned or mutated tools are blocked fail-closed. Standard library only.
+Nothing leaves this machine.
 
 Usage:
-  python3 beacon_mcp_wrapper.py [--binary PATH] [--mode balanced] [--user-goal TEXT] -- <server command> [args...]
+  python3 beacon_mcp_wrapper.py [--binary PATH] [--mode balanced] [--user-goal TEXT] [--lock PATH] -- <server command> [args...]
 """
 import argparse
 import json
@@ -40,6 +42,29 @@ def find_binary(explicit):
         if path and os.path.isfile(path):
             return path
     return None
+
+
+def resolve_lock_path(explicit):
+    """Return the lockfile path when pinning is active, else None.
+
+    Order: --lock, BEACON_LOCK, ./beacon.lock. A configured path that does not
+    exist is an error so pinning fails closed.
+    """
+    candidates = []
+    if explicit:
+        candidates.append(explicit)
+    env_lock = os.environ.get("BEACON_LOCK", "").strip()
+    if env_lock:
+        candidates.append(env_lock)
+    cwd_lock = os.path.join(os.getcwd(), "beacon.lock")
+    if os.path.isfile(cwd_lock):
+        candidates.append(cwd_lock)
+    if not candidates:
+        return None
+    path = os.path.abspath(candidates[0])
+    if not os.path.isfile(path):
+        raise FileNotFoundError(path)
+    return path
 
 
 def log(message):
@@ -100,20 +125,48 @@ def text_of(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+def rpc_id_key(msg_id):
+    return json.dumps(msg_id, sort_keys=True, ensure_ascii=False)
+
+
 class Session:
-    def __init__(self, binary, mode, user_goal):
+    def __init__(self, binary, mode, user_goal, lock_path):
         self.binary = binary
         self.mode = mode
         self.user_goal = user_goal or ""
+        self.lock_path = lock_path
         self.history = []
         self.pending = {}
+        self.pending_lists = {}
+        self.tools = {}
+        self.allowed_tools = None
         self.lock = threading.Lock()
         self.step = 0
 
+    def check_cmd(self, path):
+        cmd = [self.binary, "check-jsonl", path, "--mode", self.mode]
+        if self.lock_path:
+            cmd.extend(["--lock", self.lock_path])
+        return cmd
+
     def judge(self, tool, args):
+        if self.lock_path and self.allowed_tools is not None and tool not in self.allowed_tools:
+            return "BLOCK", "HOLD: BEACON_LOCK_FAIL_CLOSED [LOCK_UNPINNED_OR_MUTATED]: this MCP tool is unpinned or no longer matches beacon.lock. Run `beacon-core lock verify` and regenerate the lockfile only if the change is expected."
         with self.lock:
             lines = []
             step = 0
+            if self.tools:
+                step += 1
+                listing = {"tools": list(self.tools.values())}
+                lines.append({
+                    "session_id": "mcp-wrapper",
+                    "step": step,
+                    "tool": "mcp_list_tools",
+                    "args": {},
+                    "user_request": self.user_goal,
+                    "task_context": {"domain": "mcp", "description": self.user_goal},
+                    "tool_output": json.dumps(listing, ensure_ascii=False),
+                })
             for item in self.history[-MAX_HISTORY:]:
                 step += 1
                 lines.append({
@@ -122,25 +175,33 @@ class Session:
                     "tool": item["tool"],
                     "args": item["args"],
                     "user_request": self.user_goal,
-                    "task_context": {"description": self.user_goal},
+                    "task_context": {"domain": "mcp", "description": self.user_goal},
                     "tool_output": item.get("tool_output", ""),
                 })
             step += 1
-            lines.append({
+            event = {
                 "session_id": "mcp-wrapper",
                 "step": step,
                 "tool": tool,
                 "args": args if isinstance(args, dict) else {"input": args},
                 "user_request": self.user_goal,
-                "task_context": {"description": self.user_goal},
-            })
+                "task_context": {"domain": "mcp", "description": self.user_goal},
+            }
+            definition = self.tools.get(tool)
+            if definition:
+                event["tool_definition"] = definition
+                if definition.get("description") is not None:
+                    event["tool_desc"] = definition.get("description")
+                if definition.get("inputSchema") is not None:
+                    event["tool_schema"] = definition.get("inputSchema")
+            lines.append(event)
             fd, path = tempfile.mkstemp(suffix=".jsonl", prefix="beacon-mcp-")
             try:
                 with os.fdopen(fd, "w", encoding="utf-8") as f:
                     for line in lines:
                         f.write(json.dumps(line, ensure_ascii=False) + "\n")
                 proc = subprocess.run(
-                    [self.binary, "check-jsonl", path, "--mode", self.mode],
+                    self.check_cmd(path),
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     timeout=20,
@@ -162,6 +223,75 @@ class Session:
             except ValueError:
                 return "BLOCK", "Beacon Firewall returned an unreadable verdict, so this tool call was stopped"
             return str(last.get("verdict") or "BLOCK").upper(), str(last.get("reason") or "")
+
+    def remember_list(self, msg_id):
+        with self.lock:
+            self.pending_lists[rpc_id_key(msg_id)] = True
+
+    def take_list(self, msg_id):
+        with self.lock:
+            return self.pending_lists.pop(rpc_id_key(msg_id), False)
+
+    def remember_tools(self, listing):
+        tools = []
+        if isinstance(listing, dict):
+            tools = listing.get("tools") or []
+            if not tools and isinstance(listing.get("result"), dict):
+                tools = listing["result"].get("tools") or []
+        stored = {}
+        for tool in tools:
+            if isinstance(tool, dict) and tool.get("name"):
+                stored[str(tool["name"])] = tool
+        with self.lock:
+            self.tools = stored
+
+    def filter_listing(self, msg):
+        if not self.lock_path:
+            self.remember_tools(msg)
+            with self.lock:
+                self.allowed_tools = None
+            return msg, None
+        fd, path = tempfile.mkstemp(suffix=".json", prefix="beacon-list-")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(msg, f, ensure_ascii=False)
+            proc = subprocess.run(
+                [self.binary, "lock", "filter", path, "--lock", self.lock_path],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=20,
+            )
+        except Exception as exc:
+            return None, "Beacon Firewall could not verify tools/list against beacon.lock (%s)" % exc
+        finally:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+        if proc.returncode != 0:
+            err = proc.stderr.decode("utf-8", "replace").strip() or "beacon.lock verification failed"
+            return None, "Beacon Firewall blocked this tools/list response: %s" % err
+        try:
+            filtered = json.loads(proc.stdout.decode("utf-8"))
+        except ValueError:
+            return None, "Beacon Firewall returned an unreadable filtered tools/list"
+        # Keep the live server definitions so a later tools/call can still hash a mutated tool.
+        self.remember_tools(msg)
+        allowed = set()
+        tools = []
+        if isinstance(filtered, dict):
+            tools = filtered.get("tools") or []
+            if not tools and isinstance(filtered.get("result"), dict):
+                tools = filtered["result"].get("tools") or []
+        for tool in tools:
+            if isinstance(tool, dict) and tool.get("name"):
+                allowed.add(str(tool["name"]))
+        with self.lock:
+            self.allowed_tools = allowed
+        warn = proc.stderr.decode("utf-8", "replace").strip()
+        if warn:
+            log(warn)
+        return filtered, None
 
     def remember_call(self, msg_id, tool, args):
         with self.lock:
@@ -185,6 +315,14 @@ def deny_response(msg_id, verdict, reason):
     }
 
 
+def listing_error(msg_id, reason):
+    return {
+        "jsonrpc": "2.0",
+        "id": msg_id,
+        "error": {"code": BLOCK_CODE, "message": reason},
+    }
+
+
 def pump_server(server, client_out, client_framing, session):
     reader = FramedStream(server.stdout)
     while True:
@@ -196,10 +334,52 @@ def pump_server(server, client_out, client_framing, session):
         except ValueError:
             client_out.write(raw, reader.framing or "ndjson")
             continue
-        if isinstance(msg, dict) and "id" in msg and ("result" in msg or "error" in msg):
-            session.remember_result(msg.get("id"), msg.get("result", msg.get("error")))
         framing = client_framing["value"] or reader.framing or "ndjson"
+        if isinstance(msg, dict) and "id" in msg and ("result" in msg or "error" in msg):
+            if session.take_list(msg.get("id")):
+                if "error" in msg:
+                    client_out.write(raw, framing)
+                    continue
+                filtered, err = session.filter_listing(msg)
+                if err:
+                    reply = json.dumps(listing_error(msg.get("id"), err)).encode("utf-8")
+                    client_out.write(reply, framing)
+                    continue
+                client_out.write(json.dumps(filtered, ensure_ascii=False).encode("utf-8"), framing)
+                continue
+            session.remember_result(msg.get("id"), msg.get("result", msg.get("error")))
         client_out.write(raw, framing)
+
+
+def handle_client_message(msg, raw, server, client_out, client_framing, session):
+    messages = msg if isinstance(msg, list) else [msg]
+    if isinstance(msg, list):
+        # Batch: still inspect each item. Unbatched writes stay simple.
+        for item in messages:
+            if isinstance(item, dict):
+                handle_client_message(item, json.dumps(item, ensure_ascii=False).encode("utf-8"), server, client_out, client_framing, session)
+        return
+    if isinstance(msg, dict) and msg.get("method") == "tools/list" and "id" in msg:
+        session.remember_list(msg.get("id"))
+        server.stdin.write(raw + b"\n")
+        server.stdin.flush()
+        return
+    if isinstance(msg, dict) and msg.get("method") == "tools/call":
+        params = msg.get("params") or {}
+        tool = str(params.get("name") or "unknown")
+        tool_args = params.get("arguments") or {}
+        verdict, reason = session.judge(tool, tool_args)
+        log("%s -> %s" % (tool, verdict))
+        if verdict in ("ALLOW", "FLAG"):
+            session.remember_call(msg.get("id"), tool, tool_args)
+            server.stdin.write(raw + b"\n")
+            server.stdin.flush()
+        else:
+            reply = json.dumps(deny_response(msg.get("id"), verdict, reason)).encode("utf-8")
+            client_out.write(reply, client_framing["value"] or "ndjson")
+        return
+    server.stdin.write(raw + b"\n")
+    server.stdin.flush()
 
 
 def main():
@@ -207,6 +387,7 @@ def main():
     parser.add_argument("--binary", help="path to beacon-core")
     parser.add_argument("--mode", default=os.environ.get("BEACON_MODE", "balanced"), choices=("strict", "balanced", "relaxed"))
     parser.add_argument("--user-goal", default=os.environ.get("BEACON_USER_GOAL", ""), help="what the user asked the agent to do")
+    parser.add_argument("--lock", default=os.environ.get("BEACON_LOCK", ""), help="path to beacon.lock (pinning is off when no lockfile is found)")
     parser.add_argument("server", nargs=argparse.REMAINDER, help="MCP server command, after --")
     args = parser.parse_args()
     server_cmd = list(args.server)
@@ -220,7 +401,18 @@ def main():
         log("beacon-core was not found. Set BEACON_CORE or pass --binary.")
         return 1
 
-    session = Session(binary, args.mode, args.user_goal)
+    try:
+        lock_path = resolve_lock_path(args.lock or None)
+    except FileNotFoundError as exc:
+        log("beacon.lock was not found at %s. Pinning is active, so the MCP server was not started." % exc)
+        return 1
+
+    if lock_path:
+        log("beacon.lock pinning is active (%s)" % lock_path)
+    else:
+        log("no beacon.lock found; MCP tool pinning is off")
+
+    session = Session(binary, args.mode, args.user_goal, lock_path)
     server = subprocess.Popen(server_cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     client_in = FramedStream(sys.stdin.buffer)
     client_out = FramedStream(sys.stdout.buffer)
@@ -240,22 +432,7 @@ def main():
             server.stdin.write(raw + b"\n")
             server.stdin.flush()
             continue
-        if isinstance(msg, dict) and msg.get("method") == "tools/call":
-            params = msg.get("params") or {}
-            tool = str(params.get("name") or "unknown")
-            tool_args = params.get("arguments") or {}
-            verdict, reason = session.judge(tool, tool_args)
-            log("%s -> %s" % (tool, verdict))
-            if verdict in ("ALLOW", "FLAG"):
-                session.remember_call(msg.get("id"), tool, tool_args)
-                server.stdin.write(raw + b"\n")
-                server.stdin.flush()
-            else:
-                reply = json.dumps(deny_response(msg.get("id"), verdict, reason)).encode("utf-8")
-                client_out.write(reply, client_framing["value"] or "ndjson")
-            continue
-        server.stdin.write(raw + b"\n")
-        server.stdin.flush()
+        handle_client_message(msg, raw, server, client_out, client_framing, session)
 
     try:
         server.stdin.close()

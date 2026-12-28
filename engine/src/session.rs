@@ -35,6 +35,12 @@ impl LiveSession {
         Self { engine: Engine::new(), settings, handles, before_last: None, committed: 0 }
     }
 
+    /// Turn on fail-closed beacon.lock pinning for this live session.
+    pub fn set_lock_path(&mut self, path: &str) {
+        self.settings.insert("beacon_lock_path".into(), Json::Str(path.to_string()));
+        self.settings.insert("lock_required".into(), Json::Bool(true));
+    }
+
     fn judge(engine: &mut Engine, settings: &BTreeMap<String, Json>, step: &Json) -> Json {
         match step {
             Json::Obj(_) => {

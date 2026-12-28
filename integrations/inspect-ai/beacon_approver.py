@@ -145,8 +145,17 @@ def check_tool_call(tool, args, user_request="", history_events=None, binary=Non
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             for event in events:
                 handle.write(json.dumps(event, ensure_ascii=False) + "\n")
+        cmd = [path, "check-jsonl", tmp, "--mode", mode]
+        lock_path = os.environ.get("BEACON_LOCK", "").strip()
+        if not lock_path and os.path.isfile("beacon.lock"):
+            lock_path = os.path.abspath("beacon.lock")
+        if lock_path:
+            cmd.extend(["--lock", lock_path])
+            tool_name = str(tool or "")
+            if tool_name.lower() not in ("bash", "read", "write", "edit", "glob", "grep"):
+                events[-1]["task_context"] = {"domain": "mcp", "description": user_request}
         proc = subprocess.run(
-            [path, "check-jsonl", tmp, "--mode", mode],
+            cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             timeout=20,

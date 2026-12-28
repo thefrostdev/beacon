@@ -15,6 +15,7 @@
 #   BEACON_CORE   path to beacon-core.exe
 #   BEACON_MODE   strict, balanced (default) or relaxed
 #   BEACON_STATE  folder for per-session state (default: %USERPROFILE%\.beacon\hook-sessions)
+#   BEACON_LOCK   path to beacon.lock (also auto-detected as .\beacon.lock)
 
 param([string]$HookHost = "claude")
 
@@ -29,6 +30,31 @@ $MaxOutput = 200000
 function Get-HomeDir {
     if ($env:USERPROFILE) { return $env:USERPROFILE }
     return $HOME
+}
+
+function Find-Lock {
+    if ($env:BEACON_LOCK -and $env:BEACON_LOCK.Trim()) { return $env:BEACON_LOCK.Trim() }
+    $cwdLock = Join-Path (Get-Location).ProviderPath "beacon.lock"
+    if (Test-Path -LiteralPath $cwdLock -PathType Leaf) { return $cwdLock }
+    return $null
+}
+
+$NativeTools = @(
+    "bash", "shell", "powershell", "cmd", "run_command", "run_shell", "run_terminal_cmd",
+    "read", "read_file", "write", "write_file", "edit", "edit_file", "multiedit",
+    "glob", "grep", "ls", "list_dir", "listdir", "search", "find",
+    "webfetch", "websearch", "web_fetch", "web_search",
+    "todowrite", "todoread", "task", "agent", "skill",
+    "notebookedit", "notebookread", "delete", "delete_file",
+    "apply_patch", "strreplace", "str_replace"
+)
+
+function Test-McpTool($name, $ev) {
+    $t = ([string]$name).Trim().ToLowerInvariant()
+    if ($t.StartsWith("mcp__") -or $t.StartsWith("mcp.") -or $t.StartsWith("mcp_")) { return $true }
+    if ($ev.mcp_server -or $ev.mcpServer -or $ev.server_name) { return $true }
+    if ($NativeTools -contains $t) { return $false }
+    return [bool](Find-Lock)
 }
 
 function Find-Beacon {
@@ -197,6 +223,11 @@ $hist = @()
 foreach ($x in @(Read-JsonFile $histPath @())) { if ($x) { $hist += $x } }
 $tool = [string]$ev.tool_name
 if (-not $tool) { $tool = "unknown" }
+$lockPath = Find-Lock
+if ($lockPath -and -not (Test-Path -LiteralPath $lockPath -PathType Leaf)) {
+    Write-Decision "deny" ("Beacon Firewall: beacon.lock was not found at $lockPath, so this tool call was stopped.")
+}
+$mcpTool = Test-McpTool $tool $ev
 
 # v0.17.6: tell the engine the agent's working folder (project root fence).
 $cwdVal = ""
@@ -211,10 +242,16 @@ foreach ($h in $hist) {
     if ($h.tool_use_id -and $callId -and ($h.tool_use_id -eq $callId)) { continue }
     $step++
     $ht = [string]$h.tool; if (-not $ht) { $ht = "unknown" }
-    [void]$lines.Add([ordered]@{ session_id = $sid; step = $step; tool = $ht; args = (ConvertTo-Args $h.args); user_request = $userRequest; task_context = [ordered]@{ description = $userRequest }; cwd = $cwdVal; tool_output = [string]$h.tool_output })
+    $histCtx = [ordered]@{ description = $userRequest }
+    if (Test-McpTool $ht $ev) { $histCtx["domain"] = "mcp" }
+    [void]$lines.Add([ordered]@{ session_id = $sid; step = $step; tool = $ht; args = (ConvertTo-Args $h.args); user_request = $userRequest; task_context = $histCtx; cwd = $cwdVal; tool_output = [string]$h.tool_output })
 }
 $step++
-[void]$lines.Add([ordered]@{ session_id = $sid; step = $step; tool = $tool; args = (ConvertTo-Args $ev.tool_input); user_request = $userRequest; task_context = [ordered]@{ description = $userRequest }; cwd = $cwdVal })
+$callCtx = [ordered]@{ description = $userRequest }
+if ($mcpTool) { $callCtx["domain"] = "mcp" }
+$callEvent = [ordered]@{ session_id = $sid; step = $step; tool = $tool; args = (ConvertTo-Args $ev.tool_input); user_request = $userRequest; task_context = $callCtx; cwd = $cwdVal }
+if ($ev.tool_definition) { $callEvent["tool_definition"] = $ev.tool_definition }
+[void]$lines.Add($callEvent)
 
 $tmp = Join-Path $d ("check-" + [guid]::NewGuid().ToString("N") + ".jsonl")
 $verdict = $null
@@ -223,7 +260,11 @@ try {
     $sb = New-Object System.Text.StringBuilder
     foreach ($l in $lines) { [void]$sb.Append((ConvertTo-Json -InputObject $l -Depth 30 -Compress)); [void]$sb.Append([char]10) }
     [System.IO.File]::WriteAllText($tmp, $sb.ToString(), (New-Object System.Text.UTF8Encoding $false))
-    $outText = & $beacon check-jsonl $tmp --mode $Mode 2>$null | Out-String
+    if ($lockPath) {
+        $outText = & $beacon check-jsonl $tmp --mode $Mode --lock $lockPath 2>$null | Out-String
+    } else {
+        $outText = & $beacon check-jsonl $tmp --mode $Mode 2>$null | Out-String
+    }
     $outLines = @($outText -split "[\r\n]+" | Where-Object { $_.Trim() })
     if ($outLines.Count -gt 0) {
         $last = $outLines[$outLines.Count - 1] | ConvertFrom-Json

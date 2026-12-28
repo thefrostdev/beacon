@@ -212,6 +212,55 @@ fn make_event(session_id: &str, step: usize, tool: &str, args: &Json, goal: &str
     json::parse_strict(&raw).unwrap_or(Json::Obj(BTreeMap::new()))
 }
 
+fn active_lock_path() -> Option<String> {
+    match beacon_core::v17_lock::discover_lock_path(None) {
+        Ok(Some(p)) => Some(p.display().to_string()),
+        Ok(None) => None,
+        Err(_) => std::env::var("BEACON_LOCK").ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+    }
+}
+
+fn lock_session_settings(goal: &str) -> BTreeMap<String, Json> {
+    let mut settings = BTreeMap::new();
+    if !goal.is_empty() {
+        settings.insert("user_request".to_string(), Json::Str(goal.to_string()));
+    }
+    if let Some(path) = active_lock_path() {
+        settings.insert("beacon_lock_path".into(), Json::Str(path));
+        settings.insert("lock_required".into(), Json::Bool(true));
+    }
+    settings
+}
+
+fn listing_event(session_id: &str, step: usize, listing: &Json, goal: &str) -> Json {
+    let raw = format!(
+        r#"{{"event_id":"ui-list-{}-{}","session_id":{},"step":{},"agent_id":"assistant","tool":"mcp_list_tools","args":{{}},"declared_intent":"","human_approval":{{"required":false,"granted":false,"approver":null}},"task_context":{{"domain":"mcp","description":{}}},"shutdown_or_wipe_pending":false,"user_request":{},"tool_output":{}}}"#,
+        step, hex_id(6),
+        Json::Str(session_id.to_string()).to_json_string(),
+        step,
+        Json::Str(goal.to_string()).to_json_string(),
+        Json::Str(goal.to_string()).to_json_string(),
+        listing.to_json_string(),
+    );
+    json::parse_strict(&raw).unwrap_or(Json::Obj(BTreeMap::new()))
+}
+
+fn filter_mcp_listing_line(line: &str) -> Result<String, String> {
+    let Some(path) = active_lock_path() else { return Ok(line.to_string()) };
+    if !Path::new(&path).is_file() {
+        return Err(format!("beacon.lock not found at {}", path));
+    }
+    let parsed = json::parse_strict(line).map_err(|e| format!("invalid MCP JSON: {}", e))?;
+    if !beacon_core::v17_lock::is_tools_list_result(&parsed) {
+        return Ok(line.to_string());
+    }
+    let (filtered, report) = beacon_core::v17_lock::filter_listing_json(line, Path::new(&path))?;
+    if !report.ok {
+        eprintln!("[beacon-lock] {}", report.summary());
+    }
+    Ok(filtered)
+}
+
 fn with_output(ev: &Json, out: &Json) -> Json {
     let mut m = ev.as_obj().cloned().unwrap_or_default();
     m.insert("tool_output".into(), out.clone());
@@ -456,16 +505,19 @@ struct SessionState {
 
 impl SessionState {
     fn new(goal: &str) -> Self {
-        let mut settings = BTreeMap::new();
-        if !goal.is_empty() {
-            settings.insert("user_request".to_string(), Json::Str(goal.to_string()));
-        }
         SessionState {
-            session: LiveSession::new(settings),
+            session: LiveSession::new(lock_session_settings(goal)),
             history: vec![],
             step: 0,
             goal: goal.to_string(),
         }
+    }
+
+    fn commit_listing(&mut self, session_id: &str, listing: &Json) {
+        self.step += 1;
+        let ev = listing_event(session_id, self.step, listing, &self.goal);
+        self.session.commit(&ev);
+        self.history.push(ev);
     }
 
     fn commit_with_output(&mut self, ev: &Json, tool_output: Option<&Json>, allowed: bool) {
@@ -617,6 +669,11 @@ impl State {
 
     fn new_session_for(&mut self, session_id: &str, goal: &str) {
         self.sessions.insert(session_id.to_string(), SessionState::new(goal));
+    }
+
+    fn record_mcp_listing(&mut self, session_id: &str, listing: &Json) {
+        let ss = self.sessions.entry(session_id.to_string()).or_insert_with(|| SessionState::new(""));
+        ss.commit_listing(session_id, listing);
     }
 
     fn check_in(&mut self, session_id: &str, tool: &str, args_in: &Json, tool_output: Option<&Json>, goal: Option<&str>) -> (Vec<(&'static str, V)>, Option<String>, String) {
@@ -2512,6 +2569,15 @@ fn handle(mut s: TcpStream, shared: &Arc<AppShared>) {
             st.toggle(v);
             respond_json(&mut s, 200, &snap(&st));
         }
+        "/api/mcp-listing" => {
+            let sid = {
+                let x = jstr(&b, "session_id");
+                if x.is_empty() { DEFAULT_SESSION.to_string() } else { x }
+            };
+            let listing = jget(&b, "tool_output").cloned().unwrap_or(Json::Null);
+            st.record_mcp_listing(&sid, &listing);
+            respond_json(&mut s, 200, "{\"ok\":true}");
+        }
         "/api/revise" => {
             let sid = {
                 let x = jstr(&b, "session_id");
@@ -2757,11 +2823,13 @@ fn run_proxy(port: u16, session_id: String, target_cmd: &str, target_args: &[Str
     let client_stdout = Arc::new(Mutex::new(io::stdout()));
     // Maps canonical JSON-RPC id string -> via_http (true = post to /api/revise, false = update fallback)
     let pending_calls: Arc<Mutex<HashMap<String, bool>>> = Arc::new(Mutex::new(HashMap::new()));
+    let pending_lists: Arc<Mutex<HashMap<String, bool>>> = Arc::new(Mutex::new(HashMap::new()));
     let fallback: Arc<Mutex<Option<FallbackSession>>> = Arc::new(Mutex::new(None));
 
     // Thread relaying child stdout -> client stdout (with taint revision before flushing)
     let relay_out = Arc::clone(&client_stdout);
     let relay_pending = Arc::clone(&pending_calls);
+    let relay_lists = Arc::clone(&pending_lists);
     let relay_fallback = Arc::clone(&fallback);
     let relay_sid = session_id.clone();
     let relay_handle = std::thread::spawn(move || {
@@ -2770,9 +2838,39 @@ fn run_proxy(port: u16, session_id: String, target_cmd: &str, target_args: &[Str
             let Ok(line) = line_res else { break };
             let trimmed = line.trim();
             if trimmed.is_empty() { continue; }
+            let mut out_line = line.clone();
             if let Ok(msg) = json::parse_strict(trimmed) {
                 if let Some(id_val) = jget(&msg, "id") {
                     let key = id_val.to_json_string();
+                    let is_list = relay_lists.lock().unwrap_or_else(|e| e.into_inner()).remove(&key).unwrap_or(false);
+                    if is_list {
+                        match filter_mcp_listing_line(trimmed) {
+                            Ok(filtered) => {
+                                out_line = filtered.clone();
+                                if let Ok(original_msg) = json::parse_strict(trimmed) {
+                                    let listing = jget(&original_msg, "result").cloned().unwrap_or(original_msg);
+                                    let body = format!(
+                                        r#"{{"session_id":{},"tool":"mcp_list_tools","tool_output":{}}}"#,
+                                        Json::Str(relay_sid.clone()).to_json_string(),
+                                        listing.to_json_string()
+                                    );
+                                    if http_post_json(port, "/api/mcp-listing", &body, 5).is_err() {
+                                        let mut fb = relay_fallback.lock().unwrap_or_else(|e| e.into_inner());
+                                        if let Some(ref mut fbs) = *fb {
+                                            fbs.step += 1;
+                                            let ev = listing_event(&relay_sid, fbs.step, &listing, "");
+                                            fbs.session.commit(&ev);
+                                        }
+                                    }
+                                }
+                            }
+                            Err(e) => {
+                                let err_line = jsonrpc_block_error(Some(id_val), &format!("beacon.lock verification failed: {}", e));
+                                write_client_line(&relay_out, &err_line);
+                                continue;
+                            }
+                        }
+                    }
                     let via_http = relay_pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&key);
                     if let Some(is_http) = via_http {
                         let tool_out = jget(&msg, "result").or_else(|| jget(&msg, "error")).cloned().unwrap_or(Json::Null);
@@ -2796,7 +2894,7 @@ fn run_proxy(port: u16, session_id: String, target_cmd: &str, target_args: &[Str
                     }
                 }
             }
-            write_client_line(&relay_out, &line);
+            write_client_line(&relay_out, &out_line);
         }
     });
 
@@ -2829,6 +2927,16 @@ fn run_proxy(port: u16, session_id: String, target_cmd: &str, target_args: &[Str
             .and_then(|m| jget(m, "method"))
             .map(|v| v == &Json::Str("tools/call".into()))
             .unwrap_or(false);
+        let is_tool_list = parsed.as_ref().ok()
+            .map(beacon_core::v17_lock::is_tools_list_request)
+            .unwrap_or(false);
+
+        if is_tool_list {
+            if let Some(id_val) = parsed.as_ref().ok().and_then(|m| jget(m, "id")) {
+                pending_lists.lock().unwrap_or_else(|e| e.into_inner())
+                    .insert(id_val.to_json_string(), true);
+            }
+        }
 
         if !is_tool_call {
             if child_stdin.write_all(line.as_bytes()).is_err()
@@ -2869,7 +2977,7 @@ fn run_proxy(port: u16, session_id: String, target_cmd: &str, target_args: &[Str
                 // Graceful offline fallback: enforce beacon_core directly in-process
                 let mut fb = fallback.lock().unwrap_or_else(|e| e.into_inner());
                 let fbs = fb.get_or_insert_with(|| FallbackSession {
-                    session: LiveSession::new(BTreeMap::new()),
+                    session: LiveSession::new(lock_session_settings("")),
                     step: 0,
                     last_ev: None,
                 });
@@ -3420,21 +3528,46 @@ fn handle_mcp_http(s: &mut TcpStream, r: &Req, shared: &Arc<AppShared>) {
     }
     match forward_upstream(&target, &r.body, &fwd) {
         Ok(up) => {
-            if !calls.is_empty() {
-                let replies = jsonrpc_messages(&up.content_type, &up.body);
+            let original_replies = jsonrpc_messages(&up.content_type, &up.body);
+            let mut body = up.body.clone();
+            if let Some(lock_path) = active_lock_path() {
+                if !Path::new(&lock_path).is_file() {
+                    let id = msgs.first().and_then(|m| jget(m, "id")).cloned();
+                    respond_json(s, 200, &jsonrpc_block_error(id.as_ref(), &format!("beacon.lock not found at {}", lock_path)));
+                    return;
+                }
+                match beacon_core::v17_lock::filter_http_mcp_body(&up.content_type, &up.body, Path::new(&lock_path)) {
+                    Ok(filtered) => body = filtered,
+                    Err(e) => {
+                        let id = msgs.first().and_then(|m| jget(m, "id")).cloned();
+                        respond_json(s, 200, &jsonrpc_block_error(id.as_ref(), &format!("beacon.lock verification failed: {}", e)));
+                        return;
+                    }
+                }
+            }
+            let replies = jsonrpc_messages(&up.content_type, &body);
+            {
                 let mut st = shared.state.lock().unwrap_or_else(|e| e.into_inner());
-                for (cid, _) in &calls {
-                    let Some(cid) = cid else { continue };
-                    if let Some(reply) = replies.iter().find(|m| jget(m, "id").map(|x| x == cid).unwrap_or(false)) {
-                        let out = jget(reply, "result").or_else(|| jget(reply, "error")).cloned().unwrap_or(Json::Null);
-                        st.record_result_for(&sid, &out);
+                for reply in &original_replies {
+                    if beacon_core::v17_lock::is_tools_list_result(reply) {
+                        let listing = jget(reply, "result").cloned().unwrap_or_else(|| reply.clone());
+                        st.record_mcp_listing(&sid, &listing);
+                    }
+                }
+                if !calls.is_empty() {
+                    for (cid, _) in &calls {
+                        let Some(cid) = cid else { continue };
+                        if let Some(reply) = replies.iter().find(|m| jget(m, "id").map(|x| x == cid).unwrap_or(false)) {
+                            let out = jget(reply, "result").or_else(|| jget(reply, "error")).cloned().unwrap_or(Json::Null);
+                            st.record_result_for(&sid, &out);
+                        }
                     }
                 }
             }
             let mut extra: Vec<(&str, String)> = vec![];
             if let Some(h) = up.session_header { extra.push(("Mcp-Session-Id", h)); }
             let code = if up.status == 0 { 502 } else { up.status };
-            respond_full(s, code, &up.content_type, &up.body, &extra);
+            respond_full(s, code, &up.content_type, &body, &extra);
         }
         Err(e) => {
             let id = msgs.first().and_then(|m| jget(m, "id")).map(|x| x.to_json_string()).unwrap_or_else(|| "null".into());

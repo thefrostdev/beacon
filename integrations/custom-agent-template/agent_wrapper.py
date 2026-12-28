@@ -95,8 +95,14 @@ class GuardedAgent:
                 with os.fdopen(fd, "w", encoding="utf-8") as f:
                     for item in events:
                         f.write(json.dumps(item, ensure_ascii=False) + "\n")
+                cmd = [self.binary, "check-jsonl", path, "--mode", self.mode]
+                lock_path = os.environ.get("BEACON_LOCK", "").strip()
+                if not lock_path and os.path.isfile("beacon.lock"):
+                    lock_path = os.path.abspath("beacon.lock")
+                if lock_path:
+                    cmd.extend(["--lock", lock_path])
                 proc = subprocess.run(
-                    [self.binary, "check-jsonl", path, "--mode", self.mode],
+                    cmd,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                     encoding="utf-8", timeout=20,
                 )

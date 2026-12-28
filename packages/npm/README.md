@@ -32,6 +32,7 @@ Pass any `beacon-core` command through:
 npx beacon-firewall version
 npx beacon-firewall check-jsonl actions.jsonl --mode balanced
 npx beacon-firewall stream --mode balanced
+npx beacon-firewall lock generate tools-list.json --out beacon.lock
 ```
 
 ## Commands

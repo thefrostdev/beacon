@@ -16,4 +16,8 @@ beacon-core check-jsonl <session>.jsonl --mode balanced
 ALLOW and FLAG let the call continue. HOLD and BLOCK stop it, or ask the user
 when the agent supports that.
 
+If `BEACON_LOCK` is set, or `./beacon.lock` exists, the hook passes `--lock` to
+`beacon-core`. MCP tools must then match a pin. Native tools such as `Bash` and
+`Read` keep the normal Beacon policy. See [docs/beacon-lock.md](../../docs/beacon-lock.md).
+
 MIT License. See [../LICENSE](../LICENSE).

@@ -17,6 +17,7 @@ Settings (environment variables, all optional):
   BEACON_CORE   path to the beacon-core binary
   BEACON_MODE   strict, balanced (default) or relaxed
   BEACON_STATE  folder for per-session state (default: ~/.beacon/hook-sessions)
+  BEACON_LOCK   path to beacon.lock (also auto-detected as ./beacon.lock)
 """
 import hashlib
 import json
@@ -34,6 +35,38 @@ if MODE not in ("strict", "balanced", "relaxed"):
     MODE = "balanced"
 STATE = os.environ.get("BEACON_STATE") or os.path.join(os.path.expanduser("~"), ".beacon", "hook-sessions")
 MAX_OUTPUT = 200000  # characters of each tool result kept for Beacon
+
+
+def find_lock():
+    env_lock = os.environ.get("BEACON_LOCK", "").strip()
+    if env_lock:
+        return env_lock
+    cwd_lock = os.path.join(os.getcwd(), "beacon.lock")
+    if os.path.isfile(cwd_lock):
+        return cwd_lock
+    return None
+
+
+NATIVE_TOOLS = {
+    "bash", "shell", "powershell", "cmd", "run_command", "run_shell", "run_terminal_cmd",
+    "read", "read_file", "write", "write_file", "edit", "edit_file", "multiedit",
+    "glob", "grep", "ls", "list_dir", "listdir", "search", "find",
+    "webfetch", "websearch", "web_fetch", "web_search",
+    "todowrite", "todoread", "task", "agent", "skill",
+    "notebookedit", "notebookread", "delete", "delete_file",
+    "apply_patch", "strreplace", "str_replace",
+}
+
+
+def is_mcp_tool(name, ev):
+    t = (name or "").strip().lower()
+    if t.startswith("mcp__") or t.startswith("mcp.") or t.startswith("mcp_"):
+        return True
+    if ev.get("mcp_server") or ev.get("mcpServer") or ev.get("server_name"):
+        return True
+    if t in NATIVE_TOOLS:
+        return False
+    return bool(find_lock())
 
 
 def find_beacon():
@@ -206,6 +239,11 @@ def main():
     tool = str(ev.get("tool_name", "")) or "unknown"
     args = as_args(ev.get("tool_input"))
     sid_s = str(sid or "default")
+    lock_path = find_lock()
+    if lock_path and not os.path.isfile(lock_path):
+        respond("deny", "Beacon Firewall: beacon.lock was not found at %s, so this tool call was stopped." % lock_path)
+    mcp_tool = is_mcp_tool(tool, ev)
+    domain = "mcp" if mcp_tool else None
 
     # v0.17.6: tell the engine the agent's working folder (project root fence).
     cwd = ev.get("cwd")
@@ -223,23 +261,34 @@ def main():
         if h.get("tool_use_id") and h.get("tool_use_id") == call_id:
             continue
         step += 1
+        hist_ctx = {"description": user_request}
+        if is_mcp_tool(h.get("tool") or "", ev):
+            hist_ctx["domain"] = "mcp"
         lines.append({"session_id": sid_s, "step": step, "tool": h.get("tool") or "unknown",
                       "args": h.get("args") or {}, "user_request": user_request,
-                      "task_context": {"description": user_request},
+                      "task_context": hist_ctx,
                       **cwd_fields,
                       "tool_output": h.get("tool_output", "")})
     step += 1
-    lines.append({"session_id": sid_s, "step": step, "tool": tool, "args": args,
-                  "user_request": user_request, "task_context": {"description": user_request},
-                  **cwd_fields})
+    call_ctx = {"description": user_request}
+    if domain:
+        call_ctx["domain"] = domain
+    call_event = {"session_id": sid_s, "step": step, "tool": tool, "args": args,
+                  "user_request": user_request, "task_context": call_ctx,
+                  **cwd_fields}
+    if isinstance(ev.get("tool_definition"), dict):
+        call_event["tool_definition"] = ev.get("tool_definition")
+    lines.append(call_event)
 
     fd, tmp = tempfile.mkstemp(suffix=".jsonl", dir=d)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             for l in lines:
                 f.write(json.dumps(l, ensure_ascii=False) + "\n")
-        p = subprocess.run([beacon, "check-jsonl", tmp, "--mode", MODE],
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20)
+        cmd = [beacon, "check-jsonl", tmp, "--mode", MODE]
+        if lock_path:
+            cmd.extend(["--lock", lock_path])
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20)
     except Exception as e:  # fail closed
         respond("deny", "Beacon Firewall: the check could not run (%s), so this tool call was stopped." % e)
     finally:

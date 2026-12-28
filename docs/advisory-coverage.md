@@ -6,7 +6,7 @@ This page records how Beacon Firewall relates to a fixed set of published AI age
 
 **Assessed:** 27 Dec 2026.
 
-**Scope of a Beacon check:** Beacon sits on the agent tool-call or command boundary. Claude Code and Cursor hooks call `beacon-core check-jsonl` in `integrations/hooks/beacon_hook.py` before a tool runs. The MCP wrapper in `integrations/mcp-wrapper/beacon_mcp_wrapper.py` checks each `tools/call` before forwarding it. Beacon does not patch IDE transports, SDK parsers, OAuth clients, or inspector proxies.
+**Scope of a Beacon check:** Beacon sits on the agent tool-call or command boundary. Claude Code and Cursor hooks call `beacon-core check-jsonl` in `integrations/hooks/beacon_hook.py` before a tool runs. The MCP wrapper in `integrations/mcp-wrapper/beacon_mcp_wrapper.py` checks each `tools/call` before forwarding it, and when `beacon.lock` is present it also filters `tools/list`. Beacon does not patch IDE transports, SDK parsers, OAuth clients, or inspector proxies.
 
 Every CVE id below is linked to its NVD record. No other CVE ids are listed.
 

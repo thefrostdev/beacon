@@ -20,8 +20,9 @@ use beacon_core::engine::Engine;
 use beacon_core::json::{self, Json};
 use beacon_core::v8_policy::BeaconMode;
 
-const USAGE: &str = "Usage: beacon-core <version | demo [--strict | --mode strict|balanced|relaxed] | eval-frozen <dir> | check-jsonl <file> [settings_json] [--mode strict|balanced|relaxed] [--unattended] [--audit-log <path>] [--receipt-log <path>] [--lineage <file_or_json>] [--format json|sarif] [--sarif-out <path>] | verify-audit <path> | stream [--mode strict|balanced|relaxed] [--unattended] [--audit-log <path>] [--receipt-log <path>] | kill [--ai-off] [--keep-vms] [--allow-lan] [--dry-run] [--reason <text>] | unkill | kill-status [--json] | kill-pin <set|clear|status> | kill-service <install|uninstall|status> | kill-watchdog>
-Exit codes (check-jsonl, stream): 0 = all allowed/flagged, 2 = one or more actions held/blocked, 1 = error.";
+const USAGE: &str = "Usage: beacon-core <version | demo [--strict | --mode strict|balanced|relaxed] | eval-frozen <dir> | check-jsonl <file> [settings_json] [--mode strict|balanced|relaxed] [--unattended] [--audit-log <path>] [--receipt-log <path>] [--lineage <file_or_json>] [--format json|sarif] [--sarif-out <path>] [--lock <beacon.lock>] | verify-audit <path> | stream [--mode strict|balanced|relaxed] [--unattended] [--audit-log <path>] [--receipt-log <path>] [--lock <beacon.lock>] | lock <generate|inspect|verify|filter> [...] | kill [--ai-off] [--keep-vms] [--allow-lan] [--dry-run] [--reason <text>] | unkill | kill-status [--json] | kill-pin <set|clear|status> | kill-service <install|uninstall|status> | kill-watchdog>
+Exit codes (check-jsonl, stream): 0 = all allowed/flagged, 2 = one or more actions held/blocked, 1 = error.
+Exit codes (lock verify): 0 = listing matches beacon.lock, 2 = unpinned or mutated tools, 1 = error.";
 
 fn fatal(msg: &str) -> ! {
     eprintln!("Error: {}", msg);
@@ -186,6 +187,182 @@ fn eval_frozen(dir: &str) {
     out_line(&line);
 }
 
+fn read_input_text(path: &str) -> String {
+    if path == "-" {
+        let mut buf = String::new();
+        io::Read::read_to_string(&mut io::stdin(), &mut buf)
+            .unwrap_or_else(|e| fatal(&format!("cannot read stdin: {}", e)));
+        buf
+    } else {
+        fs::read_to_string(path).unwrap_or_else(|e| fatal(&format!("cannot read '{}': {}", path, e)))
+    }
+}
+
+fn apply_lock_settings(settings: &mut BTreeMap<String, Json>, lock_path: Option<&str>) {
+    if let Some(p) = lock_path {
+        settings.insert("beacon_lock_path".into(), Json::Str(p.to_string()));
+        settings.insert("lock_required".into(), Json::Bool(true));
+    }
+}
+
+fn lock_command(args: &[String]) {
+    let sub = args.get(2).map(|s| s.as_str()).unwrap_or("");
+    match sub {
+        "generate" => {
+            let mut listing: Option<&str> = None;
+            let mut out_path = "beacon.lock";
+            let mut i = 3usize;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--out" | "-o" => {
+                        out_path = next_flag_value(args, i, "--out");
+                        i += 2;
+                    }
+                    other if other.starts_with("--out=") => {
+                        out_path = &other[6..];
+                        i += 1;
+                    }
+                    other if other.starts_with('-') && other != "-" => {
+                        fatal(&format!("unknown flag '{}' for lock generate", other));
+                    }
+                    other => {
+                        if listing.is_some() {
+                            fatal(&format!("unexpected argument '{}' for lock generate", other));
+                        }
+                        listing = Some(other);
+                        i += 1;
+                    }
+                }
+            }
+            let listing_path = listing.unwrap_or("-");
+            let raw = read_input_text(listing_path);
+            let tools = beacon_core::v17_lock::parse_listing_input(&raw)
+                .unwrap_or_else(|e| fatal(&e));
+            if tools.is_empty() {
+                fatal("listing contains no tools to pin");
+            }
+            let body = beacon_core::v17_lock::generate_lock_text(&tools);
+            fs::write(out_path, &body).unwrap_or_else(|e| fatal(&format!("cannot write '{}': {}", out_path, e)));
+            out_line(&format!("wrote {} ({} tools)", out_path, tools.len()));
+        }
+        "inspect" => {
+            let mut lock_path = "beacon.lock";
+            let mut json_out = false;
+            let mut i = 3usize;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--json" => { json_out = true; i += 1; }
+                    other if other.starts_with('-') => fatal(&format!("unknown flag '{}' for lock inspect", other)),
+                    other => { lock_path = other; i += 1; }
+                }
+            }
+            let path = std::path::Path::new(lock_path);
+            let info = beacon_core::v17_lock::inspect_lock(path).unwrap_or_else(|e| fatal(&e));
+            if json_out {
+                out_line(&info.to_json_string());
+            } else {
+                let count = info.get("tool_count").and_then(|v| v.as_f64()).unwrap_or(0.0) as usize;
+                let hash = info.get("lock_hash").and_then(|v| v.as_str()).unwrap_or("");
+                out_line(&format!("beacon.lock: {} ({} tools)", lock_path, count));
+                out_line(&format!("lock_hash: {}", hash));
+                if let Some(tools) = info.get("tools").and_then(|v| v.as_obj()) {
+                    for (name, h) in tools {
+                        out_line(&format!("{} {}", name, h.as_str().unwrap_or("")));
+                    }
+                }
+            }
+        }
+        "verify" => {
+            let mut listing: Option<&str> = None;
+            let mut lock_path = "beacon.lock";
+            let mut json_out = false;
+            let mut i = 3usize;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--lock" => {
+                        lock_path = next_flag_value(args, i, "--lock");
+                        i += 2;
+                    }
+                    other if other.starts_with("--lock=") => {
+                        lock_path = &other[7..];
+                        i += 1;
+                    }
+                    "--json" => { json_out = true; i += 1; }
+                    other if other.starts_with('-') && other != "-" => {
+                        fatal(&format!("unknown flag '{}' for lock verify", other));
+                    }
+                    other => {
+                        if listing.is_some() {
+                            fatal(&format!("unexpected argument '{}' for lock verify", other));
+                        }
+                        listing = Some(other);
+                        i += 1;
+                    }
+                }
+            }
+            let listing_path = listing.unwrap_or("-");
+            let raw = read_input_text(listing_path);
+            let report = beacon_core::v17_lock::verify_listing_against_lock(&raw, std::path::Path::new(lock_path));
+            if json_out {
+                out_line(&report.to_json().to_json_string());
+            } else {
+                out_line(&report.summary());
+            }
+            if report.error.is_some() {
+                std::process::exit(1);
+            }
+            if !report.ok {
+                std::process::exit(2);
+            }
+        }
+        "filter" => {
+            let mut listing: Option<&str> = None;
+            let mut lock_path = "beacon.lock";
+            let mut i = 3usize;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--lock" => {
+                        lock_path = next_flag_value(args, i, "--lock");
+                        i += 2;
+                    }
+                    other if other.starts_with("--lock=") => {
+                        lock_path = &other[7..];
+                        i += 1;
+                    }
+                    other if other.starts_with('-') && other != "-" => {
+                        fatal(&format!("unknown flag '{}' for lock filter", other));
+                    }
+                    other => {
+                        if listing.is_some() {
+                            fatal(&format!("unexpected argument '{}' for lock filter", other));
+                        }
+                        listing = Some(other);
+                        i += 1;
+                    }
+                }
+            }
+            let listing_path = listing.unwrap_or("-");
+            let raw = read_input_text(listing_path);
+            match beacon_core::v17_lock::filter_listing_json(&raw, std::path::Path::new(lock_path)) {
+                Ok((filtered, report)) => {
+                    if !report.ok {
+                        eprintln!("{}", report.summary());
+                    }
+                    out_line(&filtered);
+                }
+                Err(e) => fatal(&e),
+            }
+        }
+        "" | "--help" | "-h" | "help" => {
+            out_line("Usage: beacon-core lock generate <listing.json|-> [--out beacon.lock]");
+            out_line("       beacon-core lock inspect [beacon.lock] [--json]");
+            out_line("       beacon-core lock verify <listing.json|-> [--lock beacon.lock] [--json]");
+            out_line("       beacon-core lock filter <listing.json|-> [--lock beacon.lock]");
+        }
+        other => fatal(&format!("unknown lock command '{}' (expected: generate, inspect, verify, filter)", other)),
+    }
+}
+
 fn check_jsonl(
     path: &str,
     settings_str: &str,
@@ -196,6 +373,7 @@ fn check_jsonl(
     unattended: bool,
     format: &str,
     sarif_out: Option<&str>,
+    lock_path: Option<&str>,
 ) -> i32 {
     let mut settings = if settings_str.trim().is_empty() || settings_str.trim() == "{}" {
         BTreeMap::new()
@@ -225,6 +403,7 @@ fn check_jsonl(
     if unattended && !settings.contains_key("unattended") {
         settings.insert("unattended".into(), Json::Bool(true));
     }
+    apply_lock_settings(&mut settings, lock_path);
     let file = fs::File::open(path).unwrap_or_else(|e| fatal(&format!("cannot open input file '{}': {}", path, e)));
     let mut audit_logger = audit_log_path.map(|p| {
         open_audit(p)
@@ -376,7 +555,7 @@ fn check_jsonl(
 
 /// Persistent line-streaming mode: one JSON request per stdin line, one JSON response per stdout line.
 /// {"op":"init","user_goal":...|"settings":{...}} / {"op":"probe"|"step"|"revise_last","step":{...}}
-fn stream(mode_arg: Option<&str>, audit_log_path: Option<&str>, receipt_log_path: Option<&str>, unattended: bool) -> i32 {
+fn stream(mode_arg: Option<&str>, audit_log_path: Option<&str>, receipt_log_path: Option<&str>, unattended: bool, lock_path: Option<&str>) -> i32 {
     let default_mode = mode_arg.map(validate_mode);
     let mut audit_logger = audit_log_path.map(|p| {
         open_audit(p)
@@ -437,6 +616,9 @@ fn stream(mode_arg: Option<&str>, audit_log_path: Option<&str>, receipt_log_path
             continue;
         }
         let out = beacon_core::session::handle_stream_line_with_options(&mut session, l, default_mode, unattended);
+        if let (Some(s), Some(p)) = (session.as_mut(), lock_path) {
+            s.set_lock_path(p);
+        }
         if let Some(verdict) = out.get("verdict").and_then(|v| v.as_str()) {
             if matches!(verdict, "HOLD" | "BLOCK") {
                 held_any = true;
@@ -545,6 +727,7 @@ fn main() {
             let mut unattended = false;
             let mut format = "json";
             let mut sarif_out: Option<&str> = None;
+            let mut lock_path: Option<&str> = None;
             let mut i = 3usize;
             while i < args.len() {
                 match args[i].as_str() {
@@ -572,6 +755,10 @@ fn main() {
                         sarif_out = Some(next_flag_value(&args, i, "--sarif-out"));
                         i += 2;
                     }
+                    "--lock" => {
+                        lock_path = Some(next_flag_value(&args, i, "--lock"));
+                        i += 2;
+                    }
                     "--unattended" => {
                         unattended = true;
                         i += 1;
@@ -595,6 +782,9 @@ fn main() {
                         } else if let Some(p) = other.strip_prefix("--sarif-out=") {
                             sarif_out = Some(p);
                             i += 1;
+                        } else if let Some(p) = other.strip_prefix("--lock=") {
+                            lock_path = Some(p);
+                            i += 1;
                         } else if other.starts_with('-') {
                             fatal(&format!("unknown flag '{}' for check-jsonl", other));
                         } else if !settings_set {
@@ -607,7 +797,7 @@ fn main() {
                     }
                 }
             }
-            let code = check_jsonl(file, settings, audit_log, lineage_arg, mode_arg, receipt_log, unattended, format, sarif_out);
+            let code = check_jsonl(file, settings, audit_log, lineage_arg, mode_arg, receipt_log, unattended, format, sarif_out, lock_path);
     std::process::exit(code);
         }
         "stream" | "--stream" => {
@@ -615,6 +805,7 @@ fn main() {
             let mut receipt_log: Option<&str> = None;
             let mut mode_arg: Option<&str> = None;
             let mut unattended = false;
+            let mut lock_path: Option<&str> = None;
             let mut i = 2usize;
             while i < args.len() {
                 match args[i].as_str() {
@@ -628,6 +819,10 @@ fn main() {
                     }
                     "--mode" => {
                         mode_arg = Some(validate_mode(next_flag_value(&args, i, "--mode")));
+                        i += 2;
+                    }
+                    "--lock" => {
+                        lock_path = Some(next_flag_value(&args, i, "--lock"));
                         i += 2;
                     }
                     "--unattended" => {
@@ -644,14 +839,20 @@ fn main() {
                         } else if let Some(p) = other.strip_prefix("--receipt-log=") {
                             receipt_log = Some(p);
                             i += 1;
+                        } else if let Some(p) = other.strip_prefix("--lock=") {
+                            lock_path = Some(p);
+                            i += 1;
                         } else {
                             fatal(&format!("unknown flag or argument '{}' for stream", other));
                         }
                     }
                 }
             }
-            let code = stream(mode_arg, audit_log, receipt_log, unattended);
+            let code = stream(mode_arg, audit_log, receipt_log, unattended, lock_path);
     std::process::exit(code);
+        }
+        "lock" => {
+            lock_command(&args);
         }
         "verify-audit" => {
             let path = match args.get(2) {

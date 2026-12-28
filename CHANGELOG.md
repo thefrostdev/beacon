@@ -2,6 +2,11 @@
 
 All notable changes to Beacon Firewall are recorded here. Versions follow one scheme: `vMAJOR.MINOR.PATCH`.
 
+## [Unreleased]
+
+- **MCP tool pinning with `beacon.lock`:** `beacon-core lock generate`, `inspect`, `verify`, and `filter` create and check a lockfile of approved MCP tools. When pinning is active, unpinned tools and tools whose description or input schema changed after pinning are blocked fail-closed. The MCP stdio wrapper, agent hooks, desktop `/mcp-http` proxy, and `beacon-app proxy` intercept `tools/list` and `tools/call`. If no lockfile is present, pinning stays off and the existing policy still runs.
+- **Tests:** 261/261 unit and integration tests pass, plus MCP wrapper and hook pinning tests.
+
 ## [v0.19.2] - 2026-12-27
 
 - **Package metadata:** the engine crate is prepared for crates.io as `beacon-firewall`. The binaries stay `beacon-core` and `beacon-app`. Thin MIT wrappers for `npx beacon-firewall` and PyPI live in `packages/`. Publish steps are in `docs/PUBLISHING.md`.

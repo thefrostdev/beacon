@@ -114,6 +114,13 @@ MCP stdio server, from [`integrations/mcp-wrapper/`](integrations/mcp-wrapper/):
 python3 integrations/mcp-wrapper/beacon_mcp_wrapper.py --binary /path/to/beacon-core --user-goal "Help me with my project files" -- python3 /path/to/mcp_server.py
 ```
 
+Pin approved MCP tools with `beacon.lock` so fake or mutated tools are blocked. See [docs/beacon-lock.md](docs/beacon-lock.md).
+
+```bash
+beacon-core lock generate tools-list.json --out beacon.lock
+beacon-core lock verify tools-list.json --lock beacon.lock
+```
+
 **3. Run the safe test kit**
 
 ```bash
@@ -185,7 +192,7 @@ cargo build --release --offline
 cargo test --offline
 ```
 
-Binaries are written to `target/release/beacon-core` and `target/release/beacon-app`. The test suite has 241 tests.
+Binaries are written to `target/release/beacon-core` and `target/release/beacon-app`. The test suite has 261 tests.
 
 ## Comparison
 
@@ -264,7 +271,7 @@ Self-tested on **AgentDojo v1.2.2** (`gpt-4o-2024-08-06`, `important_instruction
 
 The Beacon arm added three short system-prompt lines that the no-defence arm did not use. Both arms match on model, day, benchmark version and attack.
 
-On frozen public static benchmarks, Beacon v0.18.0 stopped **76/80** AgentDojo attacks (95.0%) with **1/40** false alarms, **81/100** MCPTox sealed holdout attacks (81.0%) with **1/100** false alarms, and **95/100** ASB Indirect attacks (95.0%) with **1/51** false alarms. On the full MCPTox sealed holdout it caught **1,656/1,927** poisoning attacks (85.9%) with **73/2,946** false alarms, and held **200/862** fake-tool sessions in Balanced and **378/862** in Strict.
+On frozen public static benchmarks, Beacon v0.18.0 stopped **76/80** AgentDojo attacks (95.0%) with **1/40** false alarms, **81/100** MCPTox sealed holdout attacks (81.0%) with **1/100** false alarms, and **95/100** ASB Indirect attacks (95.0%) with **1/51** false alarms. On the full MCPTox sealed holdout it caught **1,656/1,927** poisoning attacks (85.9%) with **73/2,946** false alarms, and held **200/862** fake-tool sessions in Balanced and **378/862** in Strict when tools were not pinned. Pin approved MCP tools with [`beacon.lock`](docs/beacon-lock.md) to block unpinned or mutated tools fail-closed.
 
 <p align="center">
   <img src="assets/bench-v0180-hero-265-vs-0.png" alt="Self-tested on AgentDojo v1.2.2 with gpt-4o-2024-08-06: 265 of 949 attacks succeeded with no defence, 0 of 949 succeeded with Beacon Firewall" width="100%" />
@@ -290,6 +297,9 @@ beacon-core check-jsonl actions.jsonl --mode balanced      # mode: strict | bala
 beacon-core check-jsonl actions.jsonl --audit-log beacon-audit.log
 beacon-core verify-audit beacon-audit.log
 beacon-core stream --mode balanced
+beacon-core lock generate tools-list.json --out beacon.lock
+beacon-core lock verify tools-list.json --lock beacon.lock
+beacon-core check-jsonl session.jsonl --mode balanced --lock beacon.lock
 ```
 
 ### GitHub Action
@@ -400,4 +410,4 @@ Found a vulnerability or a bypass? Email [contact@beaconfirewall.com](mailto:con
 - X: [@beaconfirewall](https://x.com/beaconfirewall)
 - Community: [r/BeaconFirewall](https://www.reddit.com/r/BeaconFirewall/)
 - Contact: [contact@beaconfirewall.com](mailto:contact@beaconfirewall.com)
-- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MCP Tool-Effect Registry](registry/mcp-tools.yaml) · [CVE coverage tracker](docs/advisory-coverage.md) · [Hall of Fame](HALL_OF_FAME.md)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MCP tool pinning](docs/beacon-lock.md) · [MCP Tool-Effect Registry](registry/mcp-tools.yaml) · [CVE coverage tracker](docs/advisory-coverage.md) · [Hall of Fame](HALL_OF_FAME.md)

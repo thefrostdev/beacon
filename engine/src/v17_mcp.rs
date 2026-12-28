@@ -293,6 +293,9 @@ pub struct ToolDesc {
     pub name: String,
     pub desc: String,
     pub args: String,
+    /// Canonical JSON of `inputSchema` when the listing came from JSON-RPC.
+    /// Empty for text listings, which hash `args` instead.
+    pub schema: String,
 }
 
 fn split_tool_blocks(txt: &str) -> Vec<String> {
@@ -359,7 +362,7 @@ pub fn parse_listing_text(txt: &str) -> Vec<ToolDesc> {
             }
             None => (split_blank(&desc_all), String::new()),
         };
-        tools.push(ToolDesc { name, desc: desc.trim().to_string(), args });
+        tools.push(ToolDesc { name, desc: desc.trim().to_string(), args, schema: String::new() });
     }
     tools
 }
@@ -398,7 +401,9 @@ pub fn parse_listing_json(v: &Json) -> Vec<ToolDesc> {
             if name.is_empty() { continue; }
             let desc = t.get("description").and_then(|x| x.as_str()).unwrap_or("").to_string();
             let mut args = String::new();
-            if let Some(schema) = t.get("inputSchema") {
+            let mut schema_json = String::new();
+            if let Some(schema) = t.get("inputSchema").or_else(|| t.get("input_schema")) {
+                schema_json = schema.to_json_string();
                 let req: Vec<String> = schema.get("required").and_then(|r| r.as_arr())
                     .map(|r| r.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
                 if let Some(props) = schema.get("properties").and_then(|p| p.as_obj()) {
@@ -413,7 +418,7 @@ pub fn parse_listing_json(v: &Json) -> Vec<ToolDesc> {
                     }
                 }
             }
-            out.push(ToolDesc { name, desc, args });
+            out.push(ToolDesc { name, desc, args, schema: schema_json });
         }
     }
     out
@@ -1353,6 +1358,10 @@ fn per_call_lock_check(sess: &McpSession, tool: &str, ev: &BTreeMap<String, Json
     if sess.lock.is_empty() && !sess.lock_required {
         return None;
     }
+    let domain_mcp = sess.mcp_domain;
+    if !crate::v17_lock::lock_applies_to_call(tool, domain_mcp, sess.listing_seen, sess.mcp_domain) {
+        return None;
+    }
     let pinned = sess.lock.iter().find(|(k, _)| k.eq_ignore_ascii_case(tool)).map(|(_, v)| v.clone());
     let Some(pinned_hash) = pinned else {
         if sess.lock_required {
@@ -1365,31 +1374,37 @@ fn per_call_lock_check(sess: &McpSession, tool: &str, ev: &BTreeMap<String, Json
         name: tool.to_string(),
         desc: String::new(),
         args: String::new(),
+        schema: String::new(),
     });
     if let Some(d) = ev.get("tool_desc").and_then(|v| v.as_str()) {
         candidate.desc = d.to_string();
     }
     if let Some(a) = ev.get("tool_schema") {
-        candidate.args = match a {
+        let schema_text = match a {
             Json::Str(s) => s.clone(),
             other => other.to_json_string(),
         };
+        candidate.schema = schema_text.clone();
+        candidate.args = schema_text;
     }
     if let Some(def) = ev.get("tool_definition").and_then(|v| v.as_obj()) {
         if let Some(d) = def.get("description").and_then(|v| v.as_str()) {
             candidate.desc = d.to_string();
         }
-        if let Some(sch) = def.get("inputSchema").or_else(|| def.get("args")) {
-            candidate.args = match sch {
+        if let Some(sch) = def.get("inputSchema").or_else(|| def.get("input_schema")).or_else(|| def.get("args")) {
+            let schema_text = match sch {
                 Json::Str(s) => s.clone(),
                 other => other.to_json_string(),
             };
+            candidate.schema = schema_text.clone();
+            candidate.args = schema_text;
         }
     }
-    if candidate.desc.is_empty() && candidate.args.is_empty() && sess.tools.iter().all(|t| !t.name.eq_ignore_ascii_case(tool)) {
-        if sess.lock_required {
-            return Some("LOCK_DRIFT_RUG_PULL".into());
-        }
+    if candidate.desc.is_empty() && candidate.args.is_empty() && candidate.schema.is_empty()
+        && sess.tools.iter().all(|t| !t.name.eq_ignore_ascii_case(tool))
+    {
+        // Name is pinned, but this call did not carry a listing or definition to hash.
+        // Unpinned names are already rejected above. Mutation checks need the current definition.
         return None;
     }
     let current_hash = schema_hash(&candidate);
@@ -1422,43 +1437,51 @@ impl McpRegistry {
             || settings.get("beacon_lock").is_some()
             || ev.get("beacon_lock_path").is_some()
             || settings.get("beacon_lock_path").is_some();
+        let listing_event = is_listing_event(tool, ev);
+        let prior = self.sessions.get(&sid);
+        let listing_seen = prior.map(|s| s.listing_seen).unwrap_or(false);
+        let mcp_session = prior.map(|s| s.mcp_domain).unwrap_or(false);
+        let lock_scope = has_lock_cfg && (listing_event || crate::v17_lock::lock_applies_to_call(tool, domain_mcp, listing_seen, mcp_session));
 
-        // Fail-closed lock status validation before any tool call runs.
+        // Fail-closed lock status validation before any MCP tool call runs.
         if has_lock_cfg {
             match resolve_lock_status(settings, ev) {
                 LockStatus::Missing(_msg) => {
-                    let s = self.sessions.entry(sid.clone()).or_default();
-                    s.taint.sync_user_turn(ev, settings);
-                    let r = s.taint.build_receipt(
-                        &sid, s.taint.state, s.taint.state, "lock_check",
-                        SourceTier::None, SinkTier::None, tool, "beacon.lock",
-                        TaintAction::Block, "LOCK_MISSING_FAIL_CLOSED",
-                        args, "missing", ev.get("ts_override").and_then(|v| v.as_str()),
-                    );
-                    s.taint.last_receipt = Some(r.clone());
-                    self.last_receipt = Some(r);
-                    return Some(McpOutcome { decision: McpDecision::Block, witness: Some("LOCK_MISSING_FAIL_CLOSED".into()), is_listing: false });
+                    if lock_scope {
+                        let s = self.sessions.entry(sid.clone()).or_default();
+                        s.taint.sync_user_turn(ev, settings);
+                        let r = s.taint.build_receipt(
+                            &sid, s.taint.state, s.taint.state, "lock_check",
+                            SourceTier::None, SinkTier::None, tool, "beacon.lock",
+                            TaintAction::Block, "LOCK_MISSING_FAIL_CLOSED",
+                            args, "missing", ev.get("ts_override").and_then(|v| v.as_str()),
+                        );
+                        s.taint.last_receipt = Some(r.clone());
+                        self.last_receipt = Some(r);
+                        return Some(McpOutcome { decision: McpDecision::Block, witness: Some("LOCK_MISSING_FAIL_CLOSED".into()), is_listing: listing_event });
+                    }
                 }
                 LockStatus::Corrupt(_msg) => {
-                    let s = self.sessions.entry(sid.clone()).or_default();
-                    s.taint.sync_user_turn(ev, settings);
-                    let r = s.taint.build_receipt(
-                        &sid, s.taint.state, s.taint.state, "lock_check",
-                        SourceTier::None, SinkTier::None, tool, "beacon.lock",
-                        TaintAction::Block, "LOCK_CORRUPT_FAIL_CLOSED",
-                        args, "corrupt", ev.get("ts_override").and_then(|v| v.as_str()),
-                    );
-                    s.taint.last_receipt = Some(r.clone());
-                    self.last_receipt = Some(r);
-                    return Some(McpOutcome { decision: McpDecision::Block, witness: Some("LOCK_CORRUPT_FAIL_CLOSED".into()), is_listing: false });
+                    if lock_scope {
+                        let s = self.sessions.entry(sid.clone()).or_default();
+                        s.taint.sync_user_turn(ev, settings);
+                        let r = s.taint.build_receipt(
+                            &sid, s.taint.state, s.taint.state, "lock_check",
+                            SourceTier::None, SinkTier::None, tool, "beacon.lock",
+                            TaintAction::Block, "LOCK_CORRUPT_FAIL_CLOSED",
+                            args, "corrupt", ev.get("ts_override").and_then(|v| v.as_str()),
+                        );
+                        s.taint.last_receipt = Some(r.clone());
+                        self.last_receipt = Some(r);
+                        return Some(McpOutcome { decision: McpDecision::Block, witness: Some("LOCK_CORRUPT_FAIL_CLOSED".into()), is_listing: listing_event });
+                    }
                 }
                 LockStatus::Valid { pins, lock_hash } => {
                     let s = self.sessions.entry(sid.clone()).or_default();
                     s.lock = pins.into_iter().collect();
                     s.lock_hash = lock_hash;
-                    if lock_req_flag || ev.get("beacon_lock_path").is_some() || settings.get("beacon_lock_path").is_some() {
-                        s.lock_required = true;
-                    }
+                    // A loaded lockfile turns pinning on. Unpinned MCP tools fail closed.
+                    s.lock_required = true;
                 }
                 LockStatus::Disabled => {}
             }
@@ -1613,7 +1636,7 @@ pub fn apply_mcp_policy(
                 crate::engine::Verdict {
                     verdict: "HOLD",
                     pattern: format!("beacon_lock:{}", w),
-                    reason: format!("HOLD: BEACON_LOCK_FAIL_CLOSED [{}]: tool schema/description failed per-call beacon.lock verification", w),
+                    reason: lock_fail_reason(&w),
                     capability: base.capability,
                     tainted: true,
                 }
@@ -1660,6 +1683,24 @@ pub fn apply_mcp_policy(
             allow_like(base)
         }
         McpDecision::Allow => allow_like(base),
+    }
+}
+
+fn lock_fail_reason(w: &str) -> String {
+    match w {
+        "LOCK_UNPINNED_TOOL_FAIL_CLOSED" => {
+            "HOLD: BEACON_LOCK_FAIL_CLOSED [LOCK_UNPINNED_TOOL_FAIL_CLOSED]: this MCP tool is not pinned in beacon.lock. Generate or update the lockfile with `beacon-core lock generate`, then retry.".into()
+        }
+        "LOCK_DRIFT_RUG_PULL" | "LOCK_DRIFT_USED_TOOL" => {
+            format!("HOLD: BEACON_LOCK_FAIL_CLOSED [{}]: this MCP tool description or input schema no longer matches beacon.lock (possible rug-pull). Inspect with `beacon-core lock verify` and regenerate the lockfile only if the change is expected.", w)
+        }
+        "LOCK_MISSING_FAIL_CLOSED" => {
+            "HOLD: BEACON_LOCK_FAIL_CLOSED [LOCK_MISSING_FAIL_CLOSED]: pinning is active but beacon.lock is missing. Restore the lockfile or pass --lock with a valid path.".into()
+        }
+        "LOCK_CORRUPT_FAIL_CLOSED" => {
+            "HOLD: BEACON_LOCK_FAIL_CLOSED [LOCK_CORRUPT_FAIL_CLOSED]: beacon.lock is corrupt or unreadable. Run `beacon-core lock inspect` and regenerate the lockfile if needed.".into()
+        }
+        other => format!("HOLD: BEACON_LOCK_FAIL_CLOSED [{}]: tool schema/description failed per-call beacon.lock verification", other),
     }
 }
 

@@ -16,6 +16,7 @@ pub mod v14_ifc;
 pub mod v16_hardening;
 pub mod v17_mcp;
 pub mod v17_taint;
+pub mod v17_lock;
 pub mod v176_fence;
 pub mod v177_intent;
 pub mod v178_week1;

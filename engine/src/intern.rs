@@ -55,7 +55,7 @@ fn hash_of(parts: &[(String, String, String)]) -> u64 {
 
 /// Returns a shared copy of a parsed MCP tool listing.
 pub fn intern_tools(tools: Vec<crate::v17_mcp::ToolDesc>) -> Arc<Vec<crate::v17_mcp::ToolDesc>> {
-    let key = hash_of(&tools.iter().map(|t| (t.name.clone(), t.desc.clone(), t.args.clone())).collect::<Vec<_>>());
+    let key = hash_of(&tools.iter().map(|t| (t.name.clone(), t.desc.clone(), format!("{}\n{}", t.args, t.schema))).collect::<Vec<_>>());
     let mut pool = match tools_pool().lock() {
         Ok(g) => g,
         Err(p) => p.into_inner(),
@@ -69,7 +69,7 @@ pub fn intern_tools(tools: Vec<crate::v17_mcp::ToolDesc>) -> Arc<Vec<crate::v17_
     if let Some(list) = pool.get(&key) {
         for cand in list {
             if cand.len() == tools.len()
-                && cand.iter().zip(tools.iter()).all(|(a, b)| a.name == b.name && a.desc == b.desc && a.args == b.args)
+                && cand.iter().zip(tools.iter()).all(|(a, b)| a.name == b.name && a.desc == b.desc && a.args == b.args && a.schema == b.schema)
             {
                 return Arc::clone(cand);
             }

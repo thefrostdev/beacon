@@ -33,6 +33,10 @@ jobs:
       - name: Run tests
         run: cargo test --offline
 
+      - name: Run MCP lock wrapper and hook tests
+        run: |
+          python3 -m unittest integrations/mcp-wrapper/test_mcp_wrapper.py integrations/hooks/test_beacon_hook.py -v
+
       - name: Build release binaries
         run: cargo build --release --offline
 

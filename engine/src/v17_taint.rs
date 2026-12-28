@@ -193,19 +193,31 @@ pub fn normalize_lock_text(s: &str) -> String {
 }
 
 /// Canonical schema + normalized description SHA-256 for a tool definition.
-/// If args is valid JSON, serializes with sorted keys via Json::Obj(BTreeMap).
+/// JSON-RPC listings hash the canonical inputSchema. Text listings hash the
+/// argument block. If args is valid JSON, serializes with sorted keys.
 pub fn canonical_tool_hash(t: &ToolDesc) -> String {
     let norm_name = normalize_lock_text(&t.name);
-    let raw_args = normalize_lock_text(&t.args);
-    let norm_args = if raw_args.starts_with('{') || raw_args.starts_with('[') {
-        json::parse_strict(&raw_args)
-            .map(|j| j.to_json_string())
-            .unwrap_or(raw_args)
+    let raw_schema = normalize_lock_text(&t.schema);
+    let schema_or_args = if !raw_schema.is_empty() {
+        if raw_schema.starts_with('{') || raw_schema.starts_with('[') {
+            json::parse_strict(&raw_schema)
+                .map(|j| j.to_json_string())
+                .unwrap_or(raw_schema)
+        } else {
+            raw_schema
+        }
     } else {
-        raw_args
+        let raw_args = normalize_lock_text(&t.args);
+        if raw_args.starts_with('{') || raw_args.starts_with('[') {
+            json::parse_strict(&raw_args)
+                .map(|j| j.to_json_string())
+                .unwrap_or(raw_args)
+        } else {
+            raw_args
+        }
     };
     let norm_desc = normalize_lock_text(&t.desc);
-    sha256_hex(format!("{}\n{}\n{}", norm_name, norm_args, norm_desc).as_bytes())
+    sha256_hex(format!("{}\n{}\n{}", norm_name, schema_or_args, norm_desc).as_bytes())
 }
 
 #[derive(Clone, Debug)]
@@ -223,7 +235,7 @@ fn is_valid_sha256_hex(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-fn parse_lock_text(raw: &str) -> Result<BTreeMap<String, String>, String> {
+pub fn parse_lock_text(raw: &str) -> Result<BTreeMap<String, String>, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err("beacon.lock is empty".into());
